@@ -15,6 +15,7 @@ from src.model import (
 DEFAULT_MAX_ITER = 200
 DEFAULT_TOL_GRAD = 1e-8
 DEFAULT_TOL_STEP = 1e-8
+DEFAULT_TOL_RES = 1e-6
 DEFAULT_LAMBDA_INIT = 1e-2
 DEFAULT_LAMBDA_UP = 4.0
 DEFAULT_LAMBDA_DOWN = 0.1
@@ -93,10 +94,11 @@ def _pack_result(
 
 
 def solve_gn_normal(
-    t, y, x0,
+    X, y, x0,
     max_iter=DEFAULT_MAX_ITER,
     tol_grad=DEFAULT_TOL_GRAD,
     tol_step=DEFAULT_TOL_STEP,
+    tol_res=DEFAULT_TOL_RES,
 ):
     """1. Gauss-Newton via Normal Equations: (J^T J) s_k = -J^T r_k (np.linalg.solve)."""
     t0 = time.perf_counter()
@@ -108,7 +110,7 @@ def solve_gn_normal(
     final_sv = np.array([])
 
     for it in range(max_iter):
-        r, J = residual_and_jacobian(t, y, x)
+        r, J = residual_and_jacobian(X, y, x)
         g = J.T @ r
         res_norm = float(np.linalg.norm(r, ord=2))
         grad_norm = float(np.linalg.norm(g, ord=2))
@@ -149,8 +151,11 @@ def solve_gn_normal(
 
         x = cand
         iters = it + 1
-        if step_norm < tol_step:
-            r_end, J_end = residual_and_jacobian(t, y, x)
+        r_next = residual(X, y, x)
+        next_norm = float(np.linalg.norm(r_next, ord=2))
+        rel_dr = abs(res_norm - next_norm) / max(res_norm, 1e-12)
+        if step_norm < tol_step or (next_norm <= res_norm and rel_dr < tol_res):
+            r_end, J_end = residual_and_jacobian(X, y, x)
             sv_end, cj_end, cjtj_end = svd_conditioning(J_end)
             hist_res.append(float(np.linalg.norm(r_end, ord=2)))
             hist_grad.append(float(np.linalg.norm(J_end.T @ r_end, ord=2)))
@@ -168,10 +173,11 @@ def solve_gn_normal(
 
 
 def solve_gn_qr(
-    t, y, x0,
+    X, y, x0,
     max_iter=DEFAULT_MAX_ITER,
     tol_grad=DEFAULT_TOL_GRAD,
     tol_step=DEFAULT_TOL_STEP,
+    tol_res=DEFAULT_TOL_RES,
 ):
     """2. Gauss-Newton via thin QR factorization: min ||J s_k + r_k||_2."""
     t0 = time.perf_counter()
@@ -183,7 +189,7 @@ def solve_gn_qr(
     final_sv = np.array([])
 
     for it in range(max_iter):
-        r, J = residual_and_jacobian(t, y, x)
+        r, J = residual_and_jacobian(X, y, x)
         g = J.T @ r
         res_norm = float(np.linalg.norm(r, ord=2))
         grad_norm = float(np.linalg.norm(g, ord=2))
@@ -224,8 +230,11 @@ def solve_gn_qr(
 
         x = cand
         iters = it + 1
-        if step_norm < tol_step:
-            r_end, J_end = residual_and_jacobian(t, y, x)
+        r_next = residual(X, y, x)
+        next_norm = float(np.linalg.norm(r_next, ord=2))
+        rel_dr = abs(res_norm - next_norm) / max(res_norm, 1e-12)
+        if step_norm < tol_step or (next_norm <= res_norm and rel_dr < tol_res):
+            r_end, J_end = residual_and_jacobian(X, y, x)
             sv_end, cj_end, cjtj_end = svd_conditioning(J_end)
             hist_res.append(float(np.linalg.norm(r_end, ord=2)))
             hist_grad.append(float(np.linalg.norm(J_end.T @ r_end, ord=2)))
@@ -243,12 +252,13 @@ def solve_gn_qr(
 
 
 def _solve_levenberg_core(
-    t, y, x0,
+    X, y, x0,
     use_fd=False,
     fd_step=DEFAULT_FD_STEP,
     max_iter=DEFAULT_MAX_ITER,
     tol_grad=DEFAULT_TOL_GRAD,
     tol_step=DEFAULT_TOL_STEP,
+    tol_res=DEFAULT_TOL_RES,
     lambda_init=DEFAULT_LAMBDA_INIT,
     lambda_up=DEFAULT_LAMBDA_UP,
     lambda_down=DEFAULT_LAMBDA_DOWN,
@@ -271,10 +281,10 @@ def _solve_levenberg_core(
 
     for it in range(max_iter):
         if use_fd:
-            r = residual(t, y, x)
-            J = finite_diff_jacobian(t, y, x, h=fd_step, method="forward")
+            r = residual(X, y, x)
+            J = finite_diff_jacobian(X, y, x, h=fd_step, method="forward")
         else:
-            r, J = residual_and_jacobian(t, y, x)
+            r, J = residual_and_jacobian(X, y, x)
 
         g = J.T @ r
         res_norm = float(np.linalg.norm(r, ord=2))
@@ -313,7 +323,7 @@ def _solve_levenberg_core(
             cand = x + s
             ok, _ = check_valid_params(cand)
             if ok:
-                r_cand = residual(t, y, cand)
+                r_cand = residual(X, y, cand)
                 cand_norm = float(np.linalg.norm(r_cand, ord=2))
                 if np.isfinite(cand_norm) and cand_norm < res_norm:
                     accepted = True
@@ -327,16 +337,17 @@ def _solve_levenberg_core(
 
         step_norm = float(np.linalg.norm(s, ord=2))
         hist_step.append(step_norm)
+        rel_dr = abs(res_norm - cand_norm) / max(res_norm, 1e-12)
         x = cand
         lam = max(lam * lambda_down, lambda_min)
         iters = it + 1
 
-        if step_norm < tol_step:
-            r_end = residual(t, y, x)
+        if step_norm < tol_step or rel_dr < tol_res:
+            r_end = residual(X, y, x)
             J_end = (
-                finite_diff_jacobian(t, y, x, h=fd_step, method="forward")
+                finite_diff_jacobian(X, y, x, h=fd_step, method="forward")
                 if use_fd
-                else residual_and_jacobian(t, y, x)[1]
+                else residual_and_jacobian(X, y, x)[1]
             )
             sv_end, cj_end, cjtj_end = svd_conditioning(J_end)
             hist_res.append(float(np.linalg.norm(r_end, ord=2)))
@@ -354,23 +365,24 @@ def _solve_levenberg_core(
     )
 
 
-def solve_levenberg_exact(t, y, x0, **kwargs):
+def solve_levenberg_exact(X, y, x0, **kwargs):
     """3. Levenberg's method using the exact analytic Jacobian."""
-    return _solve_levenberg_core(t, y, x0, use_fd=False, **kwargs)
+    return _solve_levenberg_core(X, y, x0, use_fd=False, **kwargs)
 
 
-def solve_levenberg_fd(t, y, x0, fd_step=DEFAULT_FD_STEP, **kwargs):
+def solve_levenberg_fd(X, y, x0, fd_step=DEFAULT_FD_STEP, **kwargs):
     """4. Levenberg's method using forward finite-difference Jacobian (h = sqrt(eps))."""
-    return _solve_levenberg_core(t, y, x0, use_fd=True, fd_step=fd_step, **kwargs)
+    return _solve_levenberg_core(X, y, x0, use_fd=True, fd_step=fd_step, **kwargs)
 
 
-def scipy_lm_sanity_check(t, y, x0):
+def scipy_lm_sanity_check(X, y, x0, ftol=DEFAULT_TOL_RES):
     """Reference sanity check using scipy.optimize.least_squares (method='lm')."""
     res = least_squares(
-        lambda x: residual(t, y, x),
+        lambda x: residual(X, y, x),
         np.asarray(x0, dtype=float),
-        jac=lambda x: residual_and_jacobian(t, y, x)[1],
+        jac=lambda x: residual_and_jacobian(X, y, x)[1],
         method="lm",
+        ftol=ftol,
     )
     return {
         "x": res.x,
