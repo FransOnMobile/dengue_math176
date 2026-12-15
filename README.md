@@ -28,7 +28,7 @@ All numerical algorithms stay strictly within our MATH 176 syllabus: floating-po
 
 ---
 
-## 2. Dataset Description & Region 11 Preprocessing
+## 2. Dataset Description & Preprocessing
 
 - **Source:** UPRI-NOAH / Philippine Department of Health (DOH) *Dengue and Environmental Variables Dataset* (`data/Dengue_Environmental-Vars_Dataset.xlsx`, sheet: `Regional Data`, filtered strictly to **`REGION XI`**).
 - **Coverage:** 8 recorded years (**2016–2019** and **2022–2025**, 52 weeks/year = **416 raw weekly rows**; years 2020–2021 are absent from the DOH regional surveillance sheet). Total recorded Region 11 burden across those 8 years is **104,246 dengue cases**.
@@ -70,10 +70,10 @@ Thin SVD $J = U \Sigma V^T$ measures $\text{cond}_2(J) = \sigma_1 / \sigma_8$ an
 
 ---
 
-## 4. Summary of Key Results (Region 11)
+## 4. Summary of Key Results 
 
 ### A. Numerical Analysis Findings
-| Benchmark / Experiment | Key Verified Region 11 Result |
+| Benchmark / Experiment | Key Verified Result |
 | :--- | :--- |
 | **Lag Selection (`1–8` weeks)** | **`Lag = 6` weeks** minimizes unseen Test RMSE (**`265.89`** vs. Linear **`295.56`** = **29.67 cases/wk / 10.04% improvement**), achieves Train RMSE **`119.30`** (vs. Linear **`128.44`**), and yields the best Jacobian conditioning (**$\text{cond}_2(J) = 2.47 \times 10^4$**). |
 | **Good Init (`Standardized`)** | `GN-Normal` & `GN-QR` diverge in `6` iterations (`>9,600` RMSE); `Levenberg-Exact` & `Levenberg-FD` converge cleanly in **`19` iterations** (`4.7–6.5 ms`). |
@@ -101,7 +101,7 @@ Thin SVD $J = U \Sigma V^T$ measures $\text{cond}_2(J) = \sigma_1 / \sigma_8$ an
 
 ---
 
-## 5. Actionable Agency Playbook (Region 11)
+## 5. Actionable Agency Playbook
 
 - **DOH Region XI (CHD–Davao) & RESU:** Adopt **Specific Humidity `>= 17.7 g/kg`** (with `24.5–25.6 °C` temperature and `32–85 mm/wk` rainfall) as Region 11's **6-week Tier 3 Early-Warning trigger**; pre-position NS1/IgM kits, IV fluids, and platelet supplies in **May** and sustain Q4 readiness through **December**; recalibrate baseline $c$ annually using standardized inputs + Levenberg QR to track multi-year serotype/immunity shifts.
 - **CHOs / PHOs / MHOs & Barangay LGUs:** Execute pre-season drainage clearing in **January–March** (`0%` weather triggers); launch intensive **4S / *Aksyon Barangay Kontra Dengue (ABKD)*** search-and-destroy and larviciding campaigns in **late April–June** (interrupting larval stages before mid-year surges) and maintain patrols through **September–November** to blunt the Q4 wave.
