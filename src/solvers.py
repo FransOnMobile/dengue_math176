@@ -65,6 +65,31 @@ def svd_conditioning(J):
     return s_vals, cond_j, cond_jtj
 
 
+def svd_identifiability(J):
+    """Compute full thin SVD singular values and right singular vectors V^T (FNC Ch. 7.3).
+
+    Returns
+    -------
+    tuple
+        ``(s_vals, Vt, cond_j, cond_jtj)`` where rows of ``Vt`` are the right singular
+        vectors corresponding to ``s_vals`` (largest to smallest).
+    """
+    if not np.all(np.isfinite(J)):
+        return np.array([]), np.empty((0, J.shape[1])), float("inf"), float("inf")
+
+    _, s_vals, Vt = np.linalg.svd(J, full_matrices=False)
+    cond_j = float("inf") if (len(s_vals) == 0 or s_vals[-1] == 0.0) else float(s_vals[0] / s_vals[-1])
+
+    JTJ = J.T @ J
+    if not np.all(np.isfinite(JTJ)):
+        cond_jtj = float("inf")
+    else:
+        s_jtj = np.linalg.svd(JTJ, compute_uv=False)
+        cond_jtj = float("inf") if s_jtj[-1] == 0.0 else float(s_jtj[0] / s_jtj[-1])
+
+    return s_vals, Vt, cond_j, cond_jtj
+
+
 def _pack_result(
     x, status, reason, iters, runtime_ms, hist_res, hist_grad, hist_step,
     hist_cond_j, hist_cond_jtj, final_sv

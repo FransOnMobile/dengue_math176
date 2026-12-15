@@ -1,21 +1,17 @@
-Experiment,Dataset,Scaling,Solver,Status,Reason,Train RMSE,Test RMSE,Train MAE,Test MAE,Linear Train RMSE,Linear Test RMSE,Iterations,Runtime (ms),Max cond_2(J),Max cond_2(J^T J)
-1. Good Init,Pooled All Regions,Standardized,GN-Normal,diverged,baseline/amplitude overflow,1.1923,1.6544,0.7025,1.0649,0.9597,1.2902,6,3.18,4.749e+18,2.255e+37
-1. Good Init,Pooled All Regions,Standardized,GN-QR,diverged,baseline/amplitude overflow,1.1923,1.6544,0.7025,1.0649,0.9597,1.2902,6,5.56,4.749e+18,2.255e+37
-1. Good Init,Pooled All Regions,Standardized,Levenberg-Exact,converged,,0.9547,1.2874,0.6112,0.8005,0.9597,1.2902,16,29.53,2569.0,6598000.0
-1. Good Init,Pooled All Regions,Standardized,Levenberg-FD,converged,,0.9547,1.2874,0.6112,0.8005,0.9597,1.2902,16,34.17,2569.0,6598000.0
-1. Good Init,REGION XI,Standardized,GN-Normal,diverged,peak center out of bounds,187.784,236.84,132.0815,186.6466,131.7507,302.283,6,0.64,56210000.0,3163000000000000.0
-1. Good Init,REGION XI,Standardized,GN-QR,diverged,peak center out of bounds,187.784,236.84,132.0815,186.6466,131.7507,302.283,6,0.81,56210000.0,3167000000000000.0
-1. Good Init,REGION XI,Standardized,Levenberg-Exact,converged,,125.6258,279.4406,94.6693,207.7142,131.7507,302.283,36,8.89,213000.0,45370000000.0
-1. Good Init,REGION XI,Standardized,Levenberg-FD,converged,,125.6258,279.4401,94.6693,207.7139,131.7507,302.283,36,12.14,213000.0,45360000000.0
-2. Poor Init,Pooled All Regions,Standardized,GN-Normal,diverged,baseline/amplitude overflow,1.0176,1.3984,0.6088,0.8581,0.9597,1.2902,3,1.33,478200000.0,2.277e+17
-2. Poor Init,Pooled All Regions,Standardized,GN-QR,diverged,baseline/amplitude overflow,1.0176,1.3984,0.6088,0.8581,0.9597,1.2902,3,2.62,478200000.0,2.34e+17
-2. Poor Init,Pooled All Regions,Standardized,Levenberg-Exact,converged,,0.9547,1.2876,0.6109,0.8005,0.9597,1.2902,40,71.53,4379000.0,19180000000000.0
-2. Poor Init,Pooled All Regions,Standardized,Levenberg-FD,converged,,0.9547,1.2876,0.6109,0.8005,0.9597,1.2902,40,84.63,4393000.0,19300000000000.0
-2. Poor Init,REGION XI,Standardized,GN-Normal,diverged,peak center out of bounds,139.2384,320.0015,107.186,223.1905,131.7507,302.283,2,0.22,97110000.0,9430000000000000.0
-2. Poor Init,REGION XI,Standardized,GN-QR,diverged,peak center out of bounds,139.2384,320.0015,107.186,223.1905,131.7507,302.283,2,0.27,97110000.0,9430000000000000.0
-2. Poor Init,REGION XI,Standardized,Levenberg-Exact,converged,,139.4909,321.3835,107.0249,224.8396,131.7507,302.283,3,0.51,8.075e+176,3.2e+242
-2. Poor Init,REGION XI,Standardized,Levenberg-FD,converged,,139.4909,321.3835,107.0249,224.8396,131.7507,302.283,3,0.77,inf,inf
-4. Raw vs. Standardized,Pooled All Regions,Raw,GN-Normal,diverged,baseline/amplitude overflow,1.1923,1.6544,0.7025,1.0649,0.9597,1.2902,6,2.7,4.753e+18,2.26e+37
-4. Raw vs. Standardized,Pooled All Regions,Raw,GN-QR,diverged,rank-deficient Jacobian (QR),1.1923,1.6544,0.7025,1.0649,0.9597,1.2902,5,5.32,4.753e+18,2.26e+37
-4. Raw vs. Standardized,Pooled All Regions,Raw,Levenberg-Exact,converged,,0.9547,1.2875,0.6112,0.8006,0.9597,1.2902,18,32.14,3196.0,10210000.0
-4. Raw vs. Standardized,Pooled All Regions,Raw,Levenberg-FD,converged,,0.9547,1.2875,0.6112,0.8006,0.9597,1.2902,18,38.52,3196.0,10210000.0
+Experiment,Scaling,Solver,Status,Reason,Train RMSE,Test RMSE,Train MAE,Test MAE,Linear Train RMSE,Linear Test RMSE,Iterations,Runtime (ms),Init cond_2(J),Max cond_2(J),Max cond_2(J^T J)
+2a. Good Init,Standardized,GN-Normal,diverged,runaway width,9608.35,13209.87,4765.92,8272.15,128.44,295.56,6,0.65,18.39,443800000000000.0,1.384e+20
+2a. Good Init,Standardized,GN-QR,diverged,baseline/amplitude overflow,9608.34,13209.87,4765.92,8272.15,128.44,295.56,6,0.94,18.39,444400000000000.0,2.918e+19
+2a. Good Init,Standardized,Levenberg-Exact,converged,,119.3,265.89,91.7,197.66,128.44,295.56,19,4.96,18.39,24670.0,608800000.0
+2a. Good Init,Standardized,Levenberg-FD,converged,,119.3,265.89,91.7,197.66,128.44,295.56,19,6.26,18.39,24670.0,608800000.0
+2b. Poor Init,Standardized,GN-Normal,diverged,baseline/amplitude overflow,141.13,329.34,106.32,234.99,128.44,295.56,3,0.3,488.3,7.538e+17,1.702e+28
+2b. Poor Init,Standardized,GN-QR,diverged,baseline/amplitude overflow,141.13,329.34,106.32,234.99,128.44,295.56,3,0.4,488.3,7.538e+17,2.634e+28
+2b. Poor Init,Standardized,Levenberg-Exact,converged,,119.28,265.51,91.67,197.65,128.44,295.56,53,13.49,488.3,3669000.0,13460000000000.0
+2b. Poor Init,Standardized,Levenberg-FD,converged,,119.28,265.51,91.67,197.65,128.44,295.56,53,17.72,488.3,3669000.0,13460000000000.0
+2c. Extreme Shift (Diagnostic),Standardized,GN-Normal,diverged,baseline/amplitude overflow,140.61,318.0,108.98,220.43,128.44,295.56,2,0.19,60110.0,1452000000000000.0,2.108e+30
+2c. Extreme Shift (Diagnostic),Standardized,GN-QR,diverged,baseline/amplitude overflow,140.61,318.0,108.98,220.43,128.44,295.56,2,0.26,60110.0,1452000000000000.0,2.108e+30
+2c. Extreme Shift (Diagnostic),Standardized,Levenberg-Exact,converged,,140.54,320.78,108.18,224.06,128.44,295.56,4,0.65,60110.0,4.336e+55,1.028e+94
+2c. Extreme Shift (Diagnostic),Standardized,Levenberg-FD,diverged,lambda exceeded max,140.54,320.78,108.18,224.06,128.44,295.56,4,2.63,60110.0,inf,inf
+5. Raw vs. Standardized,Raw,GN-Normal,diverged,runaway width,9608.34,13209.87,4765.92,8272.15,128.44,295.56,6,0.62,358.7,449700000000000.0,1.351e+21
+5. Raw vs. Standardized,Raw,GN-QR,diverged,baseline/amplitude overflow,9608.34,13209.87,4765.92,8272.15,128.44,295.56,6,0.83,358.7,449400000000000.0,2.846e+21
+5. Raw vs. Standardized,Raw,Levenberg-Exact,converged,,119.28,265.52,91.67,197.66,128.44,295.56,26,6.37,358.7,346100.0,119800000000.0
+5. Raw vs. Standardized,Raw,Levenberg-FD,converged,,119.28,265.52,91.67,197.66,128.44,295.56,26,8.4,358.7,346100.0,119800000000.0

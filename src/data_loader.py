@@ -1,4 +1,4 @@
-"""Weekly regional dengue & weather loader with gap-safe lagging and scaling."""
+"""Region XI (Davao Region) weekly dengue & weather data loader with gap-safe lagging."""
 
 from pathlib import Path
 import numpy as np
@@ -14,6 +14,11 @@ REQUIRED_COLS = [
     "SH_ERA5-Land",
     "FLAG_DEKADAL_APPROX",
     "FLAG_PLAUSIBILITY",
+]
+
+MONTH_ABBR = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ]
 
 
@@ -45,14 +50,125 @@ def params_to_physical(x_std, mean_X, std_X, y_scale=1.0):
     )
 
 
-def load_weather_dengue_data(
+def _week_to_month_num(wn_series):
+    """Map ISO epidemiological week numbers (1..52) cleanly to calendar month numbers (1..12)."""
+    return np.clip(((wn_series.to_numpy(dtype=int) - 1) * 12) // 52 + 1, 1, 12)
+
+
+def build_lagged_region_dataset(df_reg_raw, lag_weeks=6, train_end_year=2023):
+    """Build a gap-safe lagged Region XI train/test dataset from cleaned raw Region XI rows.
+
+    Parameters
+    ----------
+    df_reg_raw : pd.DataFrame
+        Region XI rows after unit verification and missing-value removal.
+    lag_weeks : int, default=6
+        Consecutive weeks to lag Temperature, Specific Humidity, and Rainfall.
+    train_end_year : int, default=2023
+        Last calendar year included in the chronological training split.
+
+    Returns
+    -------
+    dict
+        Region XI dataset bundle containing standardized/raw train & test arrays,
+        scaled/unscaled dengue case targets, scaling constants, and clean DataFrame.
+    """
+    df = df_reg_raw.copy()
+    df["YR"] = df["YR"].astype(int)
+    df["WN"] = df["WN"].astype(int)
+    df["week_idx"] = df["YR"] * 52 + (df["WN"] - 1)
+
+    # Gap-safe lookup strictly across consecutive (YR, WN) steps (prevents 2020-2021 leakage)
+    weather_lookup = df[
+        ["week_idx", "YR", "WN", "Temp_ERA5-Land", "SH_ERA5-Land", "RF_HDX"]
+    ].copy()
+    weather_lookup["target_week_idx"] = weather_lookup["week_idx"] + int(lag_weeks)
+    weather_lookup = weather_lookup.rename(
+        columns={
+            "YR": "Trig_YR",
+            "WN": "Trig_WN",
+            "Temp_ERA5-Land": "T_lag",
+            "SH_ERA5-Land": "H_lag",
+            "RF_HDX": "R_lag",
+        }
+    )[["target_week_idx", "Trig_YR", "Trig_WN", "T_lag", "H_lag", "R_lag"]]
+
+    df = df.merge(
+        weather_lookup,
+        left_on="week_idx",
+        right_on="target_week_idx",
+        how="left",
+    ).drop(columns=["target_week_idx"])
+
+    n_before_plaus = len(df)
+    df = df[df["FLAG_PLAUSIBILITY"] == 0].copy()
+    n_dropped_plaus = n_before_plaus - len(df)
+
+    n_before_lag = len(df)
+    df = df.dropna(subset=["T_lag", "H_lag", "R_lag"]).copy()
+    n_dropped_lag = n_before_lag - len(df)
+
+    df = df.sort_values(["YR", "WN"]).reset_index(drop=True)
+    df["Trig_YR"] = df["Trig_YR"].astype(int)
+    df["Trig_WN"] = df["Trig_WN"].astype(int)
+
+    # Dengue case calendar month vs. preceding weather trigger month
+    df["Month_Num"] = _week_to_month_num(df["WN"])
+    df["Month"] = df["Month_Num"].map(lambda m: MONTH_ABBR[m - 1])
+    df["Trig_Month_Num"] = _week_to_month_num(df["Trig_WN"])
+    df["Trig_Month"] = df["Trig_Month_Num"].map(lambda m: MONTH_ABBR[m - 1])
+
+    years_present = sorted(df["YR"].unique().tolist())
+    if max(years_present) <= train_end_year:
+        train_end_year = years_present[-2]
+
+    train_mask = df["YR"] <= train_end_year
+    test_mask = df["YR"] > train_end_year
+
+    X_train_raw = df.loc[train_mask, ["T_lag", "H_lag", "R_lag"]].to_numpy(dtype=float)
+    X_test_raw = df.loc[test_mask, ["T_lag", "H_lag", "R_lag"]].to_numpy(dtype=float)
+    y_train_raw = df.loc[train_mask, "DC_DOH"].to_numpy(dtype=float)
+    y_test_raw = df.loc[test_mask, "DC_DOH"].to_numpy(dtype=float)
+
+    y_scale = float(np.max(y_train_raw))
+    y_train_scaled = y_train_raw / y_scale
+    y_test_scaled = y_test_raw / y_scale
+
+    X_train_std, X_test_std, mean_X, std_X = standardize_features(X_train_raw, X_test_raw)
+
+    return {
+        "name": "REGION XI (Davao Region)",
+        "lag_weeks": int(lag_weeks),
+        "train_end_year": int(train_end_year),
+        "years": years_present,
+        "n_dropped_plaus": int(n_dropped_plaus),
+        "n_dropped_lag": int(n_dropped_lag),
+        "n_train": int(train_mask.sum()),
+        "n_test": int(test_mask.sum()),
+        "X_train_std": X_train_std,
+        "X_test_std": X_test_std,
+        "X_train_raw": X_train_raw,
+        "X_test_raw": X_test_raw,
+        "y_train_opt": y_train_scaled,
+        "y_test_opt": y_test_scaled,
+        "y_train_report": y_train_raw,
+        "y_test_report": y_test_raw,
+        "y_scale": y_scale,
+        "y_unit": "weekly cases",
+        "mean_X": mean_X,
+        "std_X": std_X,
+        "df_clean": df,
+    }
+
+
+def load_region11_data(
     excel_path,
     sheet_name="Regional Data",
     region_name="REGION XI",
-    lag_weeks=3,
+    lag_weeks=6,
     train_end_year=2023,
 ):
-    """Load UPRI-NOAH regional weekly dengue + weather data with gap-safe lags.
+    """Load UPRI-NOAH / DOH weekly dengue + weather records strictly for Region XI.
 
     Parameters
     ----------
@@ -61,18 +177,18 @@ def load_weather_dengue_data(
     sheet_name : str, default="Regional Data"
         Excel sheet name to load.
     region_name : str, default="REGION XI"
-        Target single region (matched case-insensitively to exact CSV spelling).
-    lag_weeks : int, default=3
-        Number of consecutive weeks to lag Temperature, Specific Humidity, and Rainfall.
+        Target region identifier (matched case-insensitively).
+    lag_weeks : int, default=6
+        Consecutive weeks to lag Temperature, Specific Humidity, and Rainfall.
     train_end_year : int, default=2023
         Last calendar year included in the chronological training split.
 
     Returns
     -------
     dict
-        Contains ``pooled`` and ``region`` dataset dictionaries (each with train/test
-        standardized and raw feature matrices, scaled and unscaled targets, and scaling
-        constants), plus ``summary_table`` and ``flag_summary`` DataFrames.
+        Contains ``region`` dataset dict, ``df_raw_region`` (all 416 Region XI weeks
+        for lag sensitivity sweeps), ``flag_summary``, ``summary_table``,
+        ``yearly_overview``, and ``unit_notes``.
     """
     excel_path = Path(excel_path)
     df_raw = pd.read_excel(excel_path, sheet_name=sheet_name)
@@ -82,12 +198,10 @@ def load_weather_dengue_data(
     if missing_cols:
         raise ValueError(f"Missing expected columns in '{sheet_name}': {missing_cols}")
 
-    df = df_raw[REQUIRED_COLS].copy()
-    df["REGION"] = df["REGION"].astype(str).str.strip()
-    n_raw = len(df)
+    df_all = df_raw[REQUIRED_COLS].copy()
+    df_all["REGION"] = df_all["REGION"].astype(str).str.strip()
 
-    # Match region_name safely (handles e.g. 'Region XI' -> 'REGION XI')
-    unique_regions = sorted(df["REGION"].unique().tolist())
+    unique_regions = sorted(df_all["REGION"].unique().tolist())
     region_lookup = {r.upper(): r for r in unique_regions}
     if region_name.upper() not in region_lookup:
         raise ValueError(
@@ -95,208 +209,156 @@ def load_weather_dengue_data(
         )
     exact_region = region_lookup[region_name.upper()]
 
-    # Inspect raw units and convert defensively if needed
-    temp_unit_note = "°C (raw)"
-    if float(df["Temp_ERA5-Land"].median()) > 100.0:
-        df["Temp_ERA5-Land"] = df["Temp_ERA5-Land"] - 273.15
+    # Filter strictly to Region XI immediately
+    df_reg = (
+        df_all[df_all["REGION"] == exact_region]
+        .copy()
+        .sort_values(["YR", "WN"])
+        .reset_index(drop=True)
+    )
+    n_raw_region = len(df_reg)
+
+    # Verify physical units defensively
+    temp_unit_note = "°C (raw ERA5-Land)"
+    if float(df_reg["Temp_ERA5-Land"].median()) > 100.0:
+        df_reg["Temp_ERA5-Land"] = df_reg["Temp_ERA5-Land"] - 273.15
         temp_unit_note = "°C (converted from K)"
 
-    sh_unit_note = "g/kg (raw)"
-    if float(df["SH_ERA5-Land"].max()) < 0.1:
-        df["SH_ERA5-Land"] = df["SH_ERA5-Land"] * 1000.0
+    sh_unit_note = "g/kg (raw ERA5-Land)"
+    if float(df_reg["SH_ERA5-Land"].max()) < 0.1:
+        df_reg["SH_ERA5-Land"] = df_reg["SH_ERA5-Land"] * 1000.0
         sh_unit_note = "g/kg (converted from kg/kg)"
 
-    rf_unit_note = "mm/week (raw)"
+    rf_unit_note = "mm/week (raw CHIRPS/HDX)"
 
-    # Inspect flag counts before filtering
-    n_plaus_flagged = int((df["FLAG_PLAUSIBILITY"] == 1).sum())
-    n_dekadal_flagged = int((df["FLAG_DEKADAL_APPROX"] == 1).sum())
+    n_plaus_flagged = int((df_reg["FLAG_PLAUSIBILITY"] == 1).sum())
+    n_dekadal_flagged = int((df_reg["FLAG_DEKADAL_APPROX"] == 1).sum())
     n_missing_core = int(
-        df[["DC_DOH", "Temp_ERA5-Land", "SH_ERA5-Land", "RF_HDX"]].isna().any(axis=1).sum()
+        df_reg[["DC_DOH", "Temp_ERA5-Land", "SH_ERA5-Land", "RF_HDX"]].isna().any(axis=1).sum()
     )
 
-    # Drop rows with missing core measurements
-    df = df.dropna(subset=["DC_DOH", "Temp_ERA5-Land", "SH_ERA5-Land", "RF_HDX"]).copy()
+    df_reg = df_reg.dropna(
+        subset=["DC_DOH", "Temp_ERA5-Land", "SH_ERA5-Land", "RF_HDX"]
+    ).copy()
 
-    # Create gap-safe lagged weather features strictly across consecutive (YR, WN) weeks
-    # Every year in Regional Data has ISO weeks 1..52, so week_idx = YR * 52 + (WN - 1)
-    df["YR"] = df["YR"].astype(int)
-    df["WN"] = df["WN"].astype(int)
-    df["week_idx"] = df["YR"] * 52 + (df["WN"] - 1)
-
-    weather_lookup = df[["REGION", "week_idx", "Temp_ERA5-Land", "SH_ERA5-Land", "RF_HDX"]].copy()
-    weather_lookup["target_week_idx"] = weather_lookup["week_idx"] + int(lag_weeks)
-    weather_lookup = weather_lookup.rename(
-        columns={
-            "Temp_ERA5-Land": "T_lag",
-            "SH_ERA5-Land": "H_lag",
-            "RF_HDX": "R_lag",
-        }
-    )[["REGION", "target_week_idx", "T_lag", "H_lag", "R_lag"]]
-
-    df = df.merge(
-        weather_lookup,
-        left_on=["REGION", "week_idx"],
-        right_on=["REGION", "target_week_idx"],
-        how="left",
-    ).drop(columns=["target_week_idx"])
-
-    # Drop rows flagged as implausible in FLAG_PLAUSIBILITY and rows without a valid lagged week
-    # Keep FLAG_DEKADAL_APPROX == 1 rows because 100% of Regional Data RF_HDX is dekadal-disaggregated
-    n_before_plaus = len(df)
-    df = df[df["FLAG_PLAUSIBILITY"] == 0].copy()
-    n_dropped_plaus = n_before_plaus - len(df)
-
-    n_before_lag_drop = len(df)
-    df = df.dropna(subset=["T_lag", "H_lag", "R_lag"]).copy()
-    n_dropped_lag = n_before_lag_drop - len(df)
-
-    df = df.sort_values(["REGION", "YR", "WN"]).reset_index(drop=True)
-    month_abbr = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    df["Month_Num"] = np.clip(((df["WN"] - 1) * 12) // 52 + 1, 1, 12)
-    df["Month"] = df["Month_Num"].map(lambda m: month_abbr[m - 1])
-
-    # Determine chronological train / test split
-    years_present = sorted(df["YR"].unique().tolist())
-    if max(years_present) <= train_end_year:
-        train_end_year = years_present[-2]
-
-    # --- Dataset 1: Pooled All Regions (normalized by each region's training-set mean) ---
-    pooled_train_mask = df["YR"] <= train_end_year
-    pooled_test_mask = df["YR"] > train_end_year
-
-    reg_train_means = (
-        df.loc[pooled_train_mask].groupby("REGION")["DC_DOH"].mean()
+    region_ds = build_lagged_region_dataset(
+        df_reg, lag_weeks=lag_weeks, train_end_year=train_end_year
     )
-    df["DC_rel"] = df["DC_DOH"] / df["REGION"].map(reg_train_means)
+    df_clean = region_ds["df_clean"]
+    years_present = region_ds["years"]
+    years_str = f"{min(years_present)}–{max(years_present)} (2020–2021 absent)"
 
-    X_pool_train_raw = df.loc[pooled_train_mask, ["T_lag", "H_lag", "R_lag"]].to_numpy(dtype=float)
-    X_pool_test_raw = df.loc[pooled_test_mask, ["T_lag", "H_lag", "R_lag"]].to_numpy(dtype=float)
-    y_pool_train = df.loc[pooled_train_mask, "DC_rel"].to_numpy(dtype=float)
-    y_pool_test = df.loc[pooled_test_mask, "DC_rel"].to_numpy(dtype=float)
-
-    X_pool_train_std, X_pool_test_std, pool_mean_X, pool_std_X = standardize_features(
-        X_pool_train_raw, X_pool_test_raw
-    )
-
-    # --- Dataset 2: Single Region (REGION XI, scaled by training-set max during optimization) ---
-    df_reg = df[df["REGION"] == exact_region].copy().reset_index(drop=True)
-    reg_train_mask = df_reg["YR"] <= train_end_year
-    reg_test_mask = df_reg["YR"] > train_end_year
-
-    X_reg_train_raw = df_reg.loc[reg_train_mask, ["T_lag", "H_lag", "R_lag"]].to_numpy(dtype=float)
-    X_reg_test_raw = df_reg.loc[reg_test_mask, ["T_lag", "H_lag", "R_lag"]].to_numpy(dtype=float)
-    y_reg_train_raw = df_reg.loc[reg_train_mask, "DC_DOH"].to_numpy(dtype=float)
-    y_reg_test_raw = df_reg.loc[reg_test_mask, "DC_DOH"].to_numpy(dtype=float)
-
-    reg_y_scale = float(np.max(y_reg_train_raw))
-    y_reg_train_scaled = y_reg_train_raw / reg_y_scale
-    y_reg_test_scaled = y_reg_test_raw / reg_y_scale
-
-    X_reg_train_std, X_reg_test_std, reg_mean_X, reg_std_X = standardize_features(
-        X_reg_train_raw, X_reg_test_raw
-    )
-
-    # Flag & cleaning summary table
+    # Region XI data quality & preprocessing log
     flag_summary = pd.DataFrame([
         {
-            "Check / Flag": "Raw rows in Regional Data",
-            "Count": n_raw,
-            "Action Taken": "Loaded (17 regions, 2016–2019 & 2022–2025)",
+            "Check / Step": f"Raw rows for {exact_region} (Davao Region)",
+            "Count": n_raw_region,
+            "Action Taken": "Filtered from Regional Data (8 years: 2016–2019 & 2022–2025; 52 wks/yr)",
         },
         {
-            "Check / Flag": "Missing core values (DC_DOH / Weather)",
+            "Check / Step": "Missing core values (DC_DOH / Weather)",
             "Count": n_missing_core,
-            "Action Taken": "Dropped (0 missing)",
+            "Action Taken": "None missing (0 dropped)",
         },
         {
-            "Check / Flag": "FLAG_PLAUSIBILITY == 1 (>500% week jump)",
+            "Check / Step": "FLAG_PLAUSIBILITY == 1 (>500% week jump)",
             "Count": n_plaus_flagged,
-            "Action Taken": f"Dropped {n_dropped_plaus} implausible rows",
+            "Action Taken": f"Dropped {region_ds['n_dropped_plaus']} implausible rows",
         },
         {
-            "Check / Flag": "FLAG_DEKADAL_APPROX == 1 (10-day rainfall)",
+            "Check / Step": "FLAG_DEKADAL_APPROX == 1 (10-day rainfall)",
             "Count": n_dekadal_flagged,
-            "Action Taken": "Retained (100% of rows; documented as dekadal disaggregation)",
+            "Action Taken": "Retained (100% of regional rainfall is dekadal-disaggregated; documented)",
         },
         {
-            "Check / Flag": f"Missing {lag_weeks}-week lag (2016 & 2022 W1–W{lag_weeks})",
-            "Count": n_dropped_lag,
-            "Action Taken": "Dropped to prevent leakage across the 2020–2021 gap",
+            "Check / Step": f"Boundary weeks without {lag_weeks}-week weather lag",
+            "Count": region_ds["n_dropped_lag"],
+            "Action Taken": (
+                f"Dropped 2016 W1–W{lag_weeks} & 2022 W1–W{lag_weeks} "
+                "to prevent leakage across the 2020–2021 surveillance gap"
+            ),
         },
         {
-            "Check / Flag": "Final clean rows retained (All Regions)",
-            "Count": int(len(df)),
-            "Action Taken": f"Train ({int(pooled_train_mask.sum())}, <= {train_end_year}) / Test ({int(pooled_test_mask.sum())}, >= {train_end_year + 1})",
+            "Check / Step": f"Final clean modeling rows ({exact_region})",
+            "Count": int(len(df_clean)),
+            "Action Taken": (
+                f"Chronological split: {region_ds['n_train']} Train (<= {region_ds['train_end_year']}) "
+                f"/ {region_ds['n_test']} Unseen Test (>= {region_ds['train_end_year'] + 1})"
+            ),
         },
     ])
 
-    # Concise dataset summary table
-    years_str = f"{min(years_present)}–{max(years_present)} (2020–2021 skipped)"
+    # Descriptive climate & dengue summary table for Region XI
     summary_table = pd.DataFrame([
         {
-            "Dataset": "Pooled All Regions (17 regions)",
-            "Clean Rows": int(len(df)),
-            "Train / Test": f"{int(pooled_train_mask.sum())} / {int(pooled_test_mask.sum())}",
-            "Years": years_str,
-            "T_lag (°C)": f"{df['T_lag'].min():.2f} – {df['T_lag'].max():.2f}",
-            "H_lag (g/kg)": f"{df['H_lag'].min():.2f} – {df['H_lag'].max():.2f}",
-            "R_lag (mm/wk)": f"{df['R_lag'].min():.2f} – {df['R_lag'].max():.2f}",
-            "Target Unit": "Relative index (1.0 = regional train mean)",
+            "Variable": "Weekly Dengue Cases (DC_DOH)",
+            "Unit": "cases / week",
+            "Train Mean ± SD (2016–2023)": f"{df_clean.loc[df_clean['YR'] <= region_ds['train_end_year'], 'DC_DOH'].mean():.1f} ± {df_clean.loc[df_clean['YR'] <= region_ds['train_end_year'], 'DC_DOH'].std():.1f}",
+            "Test Mean ± SD (2024–2025)": f"{df_clean.loc[df_clean['YR'] > region_ds['train_end_year'], 'DC_DOH'].mean():.1f} ± {df_clean.loc[df_clean['YR'] > region_ds['train_end_year'], 'DC_DOH'].std():.1f}",
+            "Observed Range (All Clean)": f"{df_clean['DC_DOH'].min():.0f} – {df_clean['DC_DOH'].max():.0f}",
         },
         {
-            "Dataset": f"{exact_region} (single region)",
-            "Clean Rows": int(len(df_reg)),
-            "Train / Test": f"{int(reg_train_mask.sum())} / {int(reg_test_mask.sum())}",
-            "Years": years_str,
-            "T_lag (°C)": f"{df_reg['T_lag'].min():.2f} – {df_reg['T_lag'].max():.2f}",
-            "H_lag (g/kg)": f"{df_reg['H_lag'].min():.2f} – {df_reg['H_lag'].max():.2f}",
-            "R_lag (mm/wk)": f"{df_reg['R_lag'].min():.2f} – {df_reg['R_lag'].max():.2f}",
-            "Target Unit": f"Weekly cases (scaled by max = {reg_y_scale:.0f})",
+            "Variable": f"Lagged Temperature (T_lag, {lag_weeks}w)",
+            "Unit": "°C",
+            "Train Mean ± SD (2016–2023)": f"{region_ds['mean_X'][0]:.2f} ± {region_ds['std_X'][0]:.2f}",
+            "Test Mean ± SD (2024–2025)": f"{region_ds['X_test_raw'][:, 0].mean():.2f} ± {region_ds['X_test_raw'][:, 0].std():.2f}",
+            "Observed Range (All Clean)": f"{df_clean['T_lag'].min():.2f} – {df_clean['T_lag'].max():.2f}",
+        },
+        {
+            "Variable": f"Lagged Specific Humidity (H_lag, {lag_weeks}w)",
+            "Unit": "g/kg",
+            "Train Mean ± SD (2016–2023)": f"{region_ds['mean_X'][1]:.2f} ± {region_ds['std_X'][1]:.2f}",
+            "Test Mean ± SD (2024–2025)": f"{region_ds['X_test_raw'][:, 1].mean():.2f} ± {region_ds['X_test_raw'][:, 1].std():.2f}",
+            "Observed Range (All Clean)": f"{df_clean['H_lag'].min():.2f} – {df_clean['H_lag'].max():.2f}",
+        },
+        {
+            "Variable": f"Lagged Weekly Rainfall (R_lag, {lag_weeks}w)",
+            "Unit": "mm / week",
+            "Train Mean ± SD (2016–2023)": f"{region_ds['mean_X'][2]:.1f} ± {region_ds['std_X'][2]:.1f}",
+            "Test Mean ± SD (2024–2025)": f"{region_ds['X_test_raw'][:, 2].mean():.1f} ± {region_ds['X_test_raw'][:, 2].std():.1f}",
+            "Observed Range (All Clean)": f"{df_clean['R_lag'].min():.1f} – {df_clean['R_lag'].max():.1f}",
         },
     ])
+
+    # Raw year-by-year Region XI overview (all 416 weekly records)
+    yearly_overview = (
+        df_reg.groupby("YR", as_index=False)
+        .agg(
+            Weeks=("WN", "count"),
+            Total_Cases=("DC_DOH", "sum"),
+            Mean_Cases_Wk=("DC_DOH", lambda s: round(float(s.mean()), 1)),
+            Peak_Cases_Wk=("DC_DOH", "max"),
+            Mean_Temp_C=("Temp_ERA5-Land", lambda s: round(float(s.mean()), 2)),
+            Mean_SH_gkg=("SH_ERA5-Land", lambda s: round(float(s.mean()), 2)),
+            Mean_RF_mmwk=("RF_HDX", lambda s: round(float(s.mean()), 1)),
+        )
+        .rename(columns={
+            "YR": "Year",
+            "Total_Cases": "Total Dengue Cases",
+            "Mean_Cases_Wk": "Mean Cases/Wk",
+            "Peak_Cases_Wk": "Peak Cases/Wk",
+            "Mean_Temp_C": "Mean Temp (°C)",
+            "Mean_SH_gkg": "Mean Humidity (g/kg)",
+            "Mean_RF_mmwk": "Mean Rainfall (mm/wk)",
+        })
+    )
 
     return {
         "region_name": exact_region,
+        "display_name": "Region XI (Davao Region)",
         "lag_weeks": int(lag_weeks),
-        "train_end_year": int(train_end_year),
+        "train_end_year": int(region_ds["train_end_year"]),
         "years": years_present,
+        "years_str": years_str,
         "unit_notes": {
             "Temp_ERA5-Land": temp_unit_note,
             "SH_ERA5-Land": sh_unit_note,
             "RF_HDX": rf_unit_note,
         },
-        "pooled": {
-            "name": "Pooled All Regions",
-            "X_train_std": X_pool_train_std,
-            "X_test_std": X_pool_test_std,
-            "X_train_raw": X_pool_train_raw,
-            "X_test_raw": X_pool_test_raw,
-            "y_train_opt": y_pool_train,
-            "y_test_opt": y_pool_test,
-            "y_train_report": y_pool_train,
-            "y_test_report": y_pool_test,
-            "y_scale": 1.0,
-            "y_unit": "relative index",
-            "mean_X": pool_mean_X,
-            "std_X": pool_std_X,
-        },
-        "region": {
-            "name": exact_region,
-            "X_train_std": X_reg_train_std,
-            "X_test_std": X_reg_test_std,
-            "X_train_raw": X_reg_train_raw,
-            "X_test_raw": X_reg_test_raw,
-            "y_train_opt": y_reg_train_scaled,
-            "y_test_opt": y_reg_test_scaled,
-            "y_train_report": y_reg_train_raw,
-            "y_test_report": y_reg_test_raw,
-            "y_scale": reg_y_scale,
-            "y_unit": "weekly cases",
-            "mean_X": reg_mean_X,
-            "std_X": reg_std_X,
-        },
-        "summary_table": summary_table,
+        "region": region_ds,
+        "df_raw_region": df_reg,
+        "df_clean": df_clean,
         "flag_summary": flag_summary,
-        "df_clean": df,
+        "summary_table": summary_table,
+        "yearly_overview": yearly_overview,
     }

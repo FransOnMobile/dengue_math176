@@ -1,3 +1,2 @@
-Dataset,Target Unit,c (baseline),A (peak height),T_opt (°C),sigma_T (°C),H_opt (g/kg),sigma_H (g/kg),R_opt (mm/wk),sigma_R (mm/wk)
-Pooled All Regions,relative index,0.1983,8.4441,21.52,5.26,29.34,6.12,120.46,121.57
-REGION XI,weekly cases,165.5563,19992.5705,14.59,3.5,17.9,0.17,42.28,61.35
+Region,Lag (weeks),c (baseline cases/wk),A (unconstrained peak),"T_opt (°C, unconstrained)",sigma_T (°C),H_opt (g/kg),sigma_H (g/kg),R_opt (mm/wk),sigma_R (mm/wk)
+REGION XI (Davao Region),6,158.67,3604.2,16.98,3.62,17.94,0.19,30.25,75.85

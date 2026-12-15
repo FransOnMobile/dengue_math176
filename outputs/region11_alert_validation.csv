@@ -1,0 +1,10 @@
+Split,Alert Tier,Weeks (n),Mean Actual Cases/wk,Median Cases/wk,90th Pct Cases/wk,Peak Cases/wk,Weeks >= 300 Cases (%),High-Risk vs Non-High-Risk Ratio
+Train (2016–2023),Routine / Low,150,150.5,146.0,267.0,383,2.7,
+Train (2016–2023),Moderate Watch,105,199.0,175.0,431.0,624,18.1,
+Train (2016–2023),High-Risk Alert,45,364.8,396.0,582.4,629,66.7,2.14
+Unseen Test (2024–2025),Routine / Low,34,327.8,338.5,411.1,481,64.7,
+Unseen Test (2024–2025),Moderate Watch,37,313.7,259.0,519.2,733,40.5,
+Unseen Test (2024–2025),High-Risk Alert,33,597.9,487.0,1063.6,1301,75.8,1.87
+All Clean Years (2016–2025),Routine / Low,184,183.2,165.0,340.3,481,14.1,
+All Clean Years (2016–2025),Moderate Watch,142,228.9,215.0,461.0,733,23.9,
+All Clean Years (2016–2025),High-Risk Alert,78,463.4,443.0,836.7,1301,70.5,2.28

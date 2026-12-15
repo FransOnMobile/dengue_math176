@@ -1,4 +1,7 @@
 {
+  "project_title": "Identifying High-Risk Weather Windows for Dengue Outbreaks in Region 11 via Nonlinear Least Squares",
+  "region": "REGION XI (Davao Region)",
+  "lag_weeks": 6,
   "config": {
     "seed": 42,
     "max_iter": 200,
@@ -15,787 +18,1076 @@
   },
   "flag_summary": [
     {
-      "Check / Flag": "Raw rows in Regional Data",
-      "Count": 7072,
-      "Action Taken": "Loaded (17 regions, 2016\u20132019 & 2022\u20132025)"
+      "Check / Step": "Raw rows for REGION XI (Davao Region)",
+      "Count": 416,
+      "Action Taken": "Filtered from Regional Data (8 years: 2016\u20132019 & 2022\u20132025; 52 wks/yr)"
     },
     {
-      "Check / Flag": "Missing core values (DC_DOH / Weather)",
+      "Check / Step": "Missing core values (DC_DOH / Weather)",
       "Count": 0,
-      "Action Taken": "Dropped (0 missing)"
+      "Action Taken": "None missing (0 dropped)"
     },
     {
-      "Check / Flag": "FLAG_PLAUSIBILITY == 1 (>500% week jump)",
-      "Count": 6,
-      "Action Taken": "Dropped 6 implausible rows"
+      "Check / Step": "FLAG_PLAUSIBILITY == 1 (>500% week jump)",
+      "Count": 0,
+      "Action Taken": "Dropped 0 implausible rows"
     },
     {
-      "Check / Flag": "FLAG_DEKADAL_APPROX == 1 (10-day rainfall)",
-      "Count": 7072,
-      "Action Taken": "Retained (100% of rows; documented as dekadal disaggregation)"
+      "Check / Step": "FLAG_DEKADAL_APPROX == 1 (10-day rainfall)",
+      "Count": 416,
+      "Action Taken": "Retained (100% of regional rainfall is dekadal-disaggregated; documented)"
     },
     {
-      "Check / Flag": "Missing 3-week lag (2016 & 2022 W1\u2013W3)",
-      "Count": 102,
-      "Action Taken": "Dropped to prevent leakage across the 2020\u20132021 gap"
+      "Check / Step": "Boundary weeks without 6-week weather lag",
+      "Count": 12,
+      "Action Taken": "Dropped 2016 W1\u2013W6 & 2022 W1\u2013W6 to prevent leakage across the 2020\u20132021 surveillance gap"
     },
     {
-      "Check / Flag": "Final clean rows retained (All Regions)",
-      "Count": 6964,
-      "Action Taken": "Train (5196, <= 2023) / Test (1768, >= 2024)"
+      "Check / Step": "Final clean modeling rows (REGION XI)",
+      "Count": 404,
+      "Action Taken": "Chronological split: 300 Train (<= 2023) / 104 Unseen Test (>= 2024)"
     }
   ],
   "data_summary": [
     {
-      "Dataset": "Pooled All Regions (17 regions)",
-      "Clean Rows": 6964,
-      "Train / Test": "5196 / 1768",
-      "Years": "2016\u20132025 (2020\u20132021 skipped)",
-      "T_lag (\u00b0C)": "16.35 \u2013 31.12",
-      "H_lag (g/kg)": "10.28 \u2013 20.17",
-      "R_lag (mm/wk)": "0.69 \u2013 343.72",
-      "Target Unit": "Relative index (1.0 = regional train mean)"
+      "Variable": "Weekly Dengue Cases (DC_DOH)",
+      "Unit": "cases / week",
+      "Train Mean \u00b1 SD (2016\u20132023)": "199.6 \u00b1 140.8",
+      "Test Mean \u00b1 SD (2024\u20132025)": "408.5 \u00b1 244.6",
+      "Observed Range (All Clean)": "1 \u2013 1301"
     },
     {
-      "Dataset": "REGION XI (single region)",
-      "Clean Rows": 410,
-      "Train / Test": "306 / 104",
-      "Years": "2016\u20132025 (2020\u20132021 skipped)",
-      "T_lag (\u00b0C)": "22.75 \u2013 26.85",
-      "H_lag (g/kg)": "14.09 \u2013 18.46",
-      "R_lag (mm/wk)": "2.32 \u2013 176.19",
-      "Target Unit": "Weekly cases (scaled by max = 629)"
+      "Variable": "Lagged Temperature (T_lag, 6w)",
+      "Unit": "\u00b0C",
+      "Train Mean \u00b1 SD (2016\u20132023)": "24.70 \u00b1 0.68",
+      "Test Mean \u00b1 SD (2024\u20132025)": "24.80 \u00b1 0.65",
+      "Observed Range (All Clean)": "22.75 \u2013 26.85"
+    },
+    {
+      "Variable": "Lagged Specific Humidity (H_lag, 6w)",
+      "Unit": "g/kg",
+      "Train Mean \u00b1 SD (2016\u20132023)": "17.13 \u00b1 0.67",
+      "Test Mean \u00b1 SD (2024\u20132025)": "17.40 \u00b1 0.56",
+      "Observed Range (All Clean)": "14.09 \u2013 18.46"
+    },
+    {
+      "Variable": "Lagged Weekly Rainfall (R_lag, 6w)",
+      "Unit": "mm / week",
+      "Train Mean \u00b1 SD (2016\u20132023)": "55.2 \u00b1 27.6",
+      "Test Mean \u00b1 SD (2024\u20132025)": "56.1 \u00b1 25.8",
+      "Observed Range (All Clean)": "2.3 \u2013 176.2"
     }
   ],
-  "linear_baselines": {
-    "pooled": {
-      "train_rmse": 0.959707806239133,
-      "test_rmse": 1.290243411629494,
-      "train_mae": 0.6182308003995638,
-      "test_mae": 0.802624919797081
+  "lag_sensitivity": [
+    {
+      "Lag (weeks)": 1,
+      "Train Rows": 310,
+      "NLLS Train RMSE": 127.78,
+      "Linear Train RMSE": 133.99,
+      "NLLS Test RMSE": 295.73,
+      "Linear Test RMSE": 306.53,
+      "Test Gain vs Linear (cases/wk)": 10.8,
+      "Test Gain (%)": 3.52,
+      "Train Corr (r)": 0.39,
+      "Test Corr (r)": 0.368,
+      "Final cond_2(J)": 6437000.0,
+      "H_opt (g/kg)": 17.85,
+      "R_opt (mm/wk)": 41.5
     },
-    "region": {
-      "train_rmse": 131.75071906111057,
-      "test_rmse": 302.28302479864135,
-      "train_mae": 101.5397742893254,
-      "test_mae": 211.9312699547433
+    {
+      "Lag (weeks)": 2,
+      "Train Rows": 308,
+      "NLLS Train RMSE": 126.86,
+      "Linear Train RMSE": 132.98,
+      "NLLS Test RMSE": 279.19,
+      "Linear Test RMSE": 304.19,
+      "Test Gain vs Linear (cases/wk)": 25.0,
+      "Test Gain (%)": 8.22,
+      "Train Corr (r)": 0.411,
+      "Test Corr (r)": 0.517,
+      "Final cond_2(J)": 742300.0,
+      "H_opt (g/kg)": 17.89,
+      "R_opt (mm/wk)": -47.2
+    },
+    {
+      "Lag (weeks)": 3,
+      "Train Rows": 306,
+      "NLLS Train RMSE": 125.63,
+      "Linear Train RMSE": 131.75,
+      "NLLS Test RMSE": 279.44,
+      "Linear Test RMSE": 302.28,
+      "Test Gain vs Linear (cases/wk)": 22.84,
+      "Test Gain (%)": 7.56,
+      "Train Corr (r)": 0.435,
+      "Test Corr (r)": 0.493,
+      "Final cond_2(J)": 213000.0,
+      "H_opt (g/kg)": 17.9,
+      "R_opt (mm/wk)": 42.3
+    },
+    {
+      "Lag (weeks)": 4,
+      "Train Rows": 304,
+      "NLLS Train RMSE": 121.48,
+      "Linear Train RMSE": 129.56,
+      "NLLS Test RMSE": 275.61,
+      "Linear Test RMSE": 299.55,
+      "Test Gain vs Linear (cases/wk)": 23.94,
+      "Test Gain (%)": 7.99,
+      "Train Corr (r)": 0.495,
+      "Test Corr (r)": 0.475,
+      "Final cond_2(J)": 289200.0,
+      "H_opt (g/kg)": 17.92,
+      "R_opt (mm/wk)": 26.5
+    },
+    {
+      "Lag (weeks)": 5,
+      "Train Rows": 302,
+      "NLLS Train RMSE": 120.33,
+      "Linear Train RMSE": 128.94,
+      "NLLS Test RMSE": 270.44,
+      "Linear Test RMSE": 297.22,
+      "Test Gain vs Linear (cases/wk)": 26.78,
+      "Test Gain (%)": 9.01,
+      "Train Corr (r)": 0.513,
+      "Test Corr (r)": 0.508,
+      "Final cond_2(J)": 128800.0,
+      "H_opt (g/kg)": 17.93,
+      "R_opt (mm/wk)": 39.9
+    },
+    {
+      "Lag (weeks)": 6,
+      "Train Rows": 300,
+      "NLLS Train RMSE": 119.3,
+      "Linear Train RMSE": 128.44,
+      "NLLS Test RMSE": 265.89,
+      "Linear Test RMSE": 295.56,
+      "Test Gain vs Linear (cases/wk)": 29.67,
+      "Test Gain (%)": 10.04,
+      "Train Corr (r)": 0.529,
+      "Test Corr (r)": 0.559,
+      "Final cond_2(J)": 24670.0,
+      "H_opt (g/kg)": 17.94,
+      "R_opt (mm/wk)": 30.2
+    },
+    {
+      "Lag (weeks)": 7,
+      "Train Rows": 298,
+      "NLLS Train RMSE": 121.1,
+      "Linear Train RMSE": 127.91,
+      "NLLS Test RMSE": 268.27,
+      "Linear Test RMSE": 293.12,
+      "Test Gain vs Linear (cases/wk)": 24.85,
+      "Test Gain (%)": 8.48,
+      "Train Corr (r)": 0.512,
+      "Test Corr (r)": 0.514,
+      "Final cond_2(J)": 28830.0,
+      "H_opt (g/kg)": 17.98,
+      "R_opt (mm/wk)": -67.9
+    },
+    {
+      "Lag (weeks)": 8,
+      "Train Rows": 296,
+      "NLLS Train RMSE": 119.0,
+      "Linear Train RMSE": 128.0,
+      "NLLS Test RMSE": 271.35,
+      "Linear Test RMSE": 293.17,
+      "Test Gain vs Linear (cases/wk)": 21.81,
+      "Test Gain (%)": 7.44,
+      "Train Corr (r)": 0.539,
+      "Test Corr (r)": 0.426,
+      "Final cond_2(J)": 982600.0,
+      "H_opt (g/kg)": 18.0,
+      "R_opt (mm/wk)": 23.5
     }
+  ],
+  "linear_baseline": {
+    "train_rmse": 128.43632006086278,
+    "test_rmse": 295.55707309742536,
+    "train_mae": 98.95927196273975,
+    "test_mae": 206.70824220422713
   },
-  "experiments_good_poor_raw": [
+  "solver_experiments": [
     {
-      "Experiment": "1. Good Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2a. Good Init",
       "Scaling": "Standardized",
       "Solver": "GN-Normal",
       "Status": "diverged",
-      "Reason": "baseline/amplitude overflow",
-      "Train RMSE": 1.1923,
-      "Test RMSE": 1.6544,
-      "Train MAE": 0.7025,
-      "Test MAE": 1.0649,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
+      "Reason": "runaway width",
+      "Train RMSE": 9608.35,
+      "Test RMSE": 13209.87,
+      "Train MAE": 4765.92,
+      "Test MAE": 8272.15,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 6,
-      "Runtime (ms)": 3.18,
-      "Max cond_2(J)": 4.749e+18,
-      "Max cond_2(J^T J)": 2.255e+37
+      "Runtime (ms)": 0.65,
+      "Init cond_2(J)": 18.39,
+      "Max cond_2(J)": 443800000000000.0,
+      "Max cond_2(J^T J)": 1.384e+20
     },
     {
-      "Experiment": "1. Good Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2a. Good Init",
       "Scaling": "Standardized",
       "Solver": "GN-QR",
       "Status": "diverged",
       "Reason": "baseline/amplitude overflow",
-      "Train RMSE": 1.1923,
-      "Test RMSE": 1.6544,
-      "Train MAE": 0.7025,
-      "Test MAE": 1.0649,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
+      "Train RMSE": 9608.34,
+      "Test RMSE": 13209.87,
+      "Train MAE": 4765.92,
+      "Test MAE": 8272.15,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 6,
-      "Runtime (ms)": 5.56,
-      "Max cond_2(J)": 4.749e+18,
-      "Max cond_2(J^T J)": 2.255e+37
+      "Runtime (ms)": 0.94,
+      "Init cond_2(J)": 18.39,
+      "Max cond_2(J)": 444400000000000.0,
+      "Max cond_2(J^T J)": 2.918e+19
     },
     {
-      "Experiment": "1. Good Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2a. Good Init",
       "Scaling": "Standardized",
       "Solver": "Levenberg-Exact",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 0.9547,
-      "Test RMSE": 1.2874,
-      "Train MAE": 0.6112,
-      "Test MAE": 0.8005,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 16,
-      "Runtime (ms)": 29.53,
-      "Max cond_2(J)": 2569.0,
-      "Max cond_2(J^T J)": 6598000.0
+      "Train RMSE": 119.3,
+      "Test RMSE": 265.89,
+      "Train MAE": 91.7,
+      "Test MAE": 197.66,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 19,
+      "Runtime (ms)": 4.96,
+      "Init cond_2(J)": 18.39,
+      "Max cond_2(J)": 24670.0,
+      "Max cond_2(J^T J)": 608800000.0
     },
     {
-      "Experiment": "1. Good Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2a. Good Init",
       "Scaling": "Standardized",
       "Solver": "Levenberg-FD",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 0.9547,
-      "Test RMSE": 1.2874,
-      "Train MAE": 0.6112,
-      "Test MAE": 0.8005,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 16,
-      "Runtime (ms)": 34.17,
-      "Max cond_2(J)": 2569.0,
-      "Max cond_2(J^T J)": 6598000.0
+      "Train RMSE": 119.3,
+      "Test RMSE": 265.89,
+      "Train MAE": 91.7,
+      "Test MAE": 197.66,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 19,
+      "Runtime (ms)": 6.26,
+      "Init cond_2(J)": 18.39,
+      "Max cond_2(J)": 24670.0,
+      "Max cond_2(J^T J)": 608800000.0
     },
     {
-      "Experiment": "1. Good Init",
-      "Dataset": "REGION XI",
-      "Scaling": "Standardized",
-      "Solver": "GN-Normal",
-      "Status": "diverged",
-      "Reason": "peak center out of bounds",
-      "Train RMSE": 187.784,
-      "Test RMSE": 236.84,
-      "Train MAE": 132.0815,
-      "Test MAE": 186.6466,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
-      "Iterations": 6,
-      "Runtime (ms)": 0.64,
-      "Max cond_2(J)": 56210000.0,
-      "Max cond_2(J^T J)": 3163000000000000.0
-    },
-    {
-      "Experiment": "1. Good Init",
-      "Dataset": "REGION XI",
-      "Scaling": "Standardized",
-      "Solver": "GN-QR",
-      "Status": "diverged",
-      "Reason": "peak center out of bounds",
-      "Train RMSE": 187.784,
-      "Test RMSE": 236.84,
-      "Train MAE": 132.0815,
-      "Test MAE": 186.6466,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
-      "Iterations": 6,
-      "Runtime (ms)": 0.81,
-      "Max cond_2(J)": 56210000.0,
-      "Max cond_2(J^T J)": 3167000000000000.0
-    },
-    {
-      "Experiment": "1. Good Init",
-      "Dataset": "REGION XI",
-      "Scaling": "Standardized",
-      "Solver": "Levenberg-Exact",
-      "Status": "converged",
-      "Reason": "",
-      "Train RMSE": 125.6258,
-      "Test RMSE": 279.4406,
-      "Train MAE": 94.6693,
-      "Test MAE": 207.7142,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
-      "Iterations": 36,
-      "Runtime (ms)": 8.89,
-      "Max cond_2(J)": 213000.0,
-      "Max cond_2(J^T J)": 45370000000.0
-    },
-    {
-      "Experiment": "1. Good Init",
-      "Dataset": "REGION XI",
-      "Scaling": "Standardized",
-      "Solver": "Levenberg-FD",
-      "Status": "converged",
-      "Reason": "",
-      "Train RMSE": 125.6258,
-      "Test RMSE": 279.4401,
-      "Train MAE": 94.6693,
-      "Test MAE": 207.7139,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
-      "Iterations": 36,
-      "Runtime (ms)": 12.14,
-      "Max cond_2(J)": 213000.0,
-      "Max cond_2(J^T J)": 45360000000.0
-    },
-    {
-      "Experiment": "2. Poor Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2b. Poor Init",
       "Scaling": "Standardized",
       "Solver": "GN-Normal",
       "Status": "diverged",
       "Reason": "baseline/amplitude overflow",
-      "Train RMSE": 1.0176,
-      "Test RMSE": 1.3984,
-      "Train MAE": 0.6088,
-      "Test MAE": 0.8581,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
+      "Train RMSE": 141.13,
+      "Test RMSE": 329.34,
+      "Train MAE": 106.32,
+      "Test MAE": 234.99,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 3,
-      "Runtime (ms)": 1.33,
-      "Max cond_2(J)": 478200000.0,
-      "Max cond_2(J^T J)": 2.277e+17
+      "Runtime (ms)": 0.3,
+      "Init cond_2(J)": 488.3,
+      "Max cond_2(J)": 7.538e+17,
+      "Max cond_2(J^T J)": 1.702e+28
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2b. Poor Init",
       "Scaling": "Standardized",
       "Solver": "GN-QR",
       "Status": "diverged",
       "Reason": "baseline/amplitude overflow",
-      "Train RMSE": 1.0176,
-      "Test RMSE": 1.3984,
-      "Train MAE": 0.6088,
-      "Test MAE": 0.8581,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
+      "Train RMSE": 141.13,
+      "Test RMSE": 329.34,
+      "Train MAE": 106.32,
+      "Test MAE": 234.99,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 3,
-      "Runtime (ms)": 2.62,
-      "Max cond_2(J)": 478200000.0,
-      "Max cond_2(J^T J)": 2.34e+17
+      "Runtime (ms)": 0.4,
+      "Init cond_2(J)": 488.3,
+      "Max cond_2(J)": 7.538e+17,
+      "Max cond_2(J^T J)": 2.634e+28
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2b. Poor Init",
       "Scaling": "Standardized",
       "Solver": "Levenberg-Exact",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 0.9547,
-      "Test RMSE": 1.2876,
-      "Train MAE": 0.6109,
-      "Test MAE": 0.8005,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 40,
-      "Runtime (ms)": 71.53,
-      "Max cond_2(J)": 4379000.0,
-      "Max cond_2(J^T J)": 19180000000000.0
+      "Train RMSE": 119.28,
+      "Test RMSE": 265.51,
+      "Train MAE": 91.67,
+      "Test MAE": 197.65,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 53,
+      "Runtime (ms)": 13.49,
+      "Init cond_2(J)": 488.3,
+      "Max cond_2(J)": 3669000.0,
+      "Max cond_2(J^T J)": 13460000000000.0
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "2b. Poor Init",
       "Scaling": "Standardized",
       "Solver": "Levenberg-FD",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 0.9547,
-      "Test RMSE": 1.2876,
-      "Train MAE": 0.6109,
-      "Test MAE": 0.8005,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 40,
-      "Runtime (ms)": 84.63,
-      "Max cond_2(J)": 4393000.0,
-      "Max cond_2(J^T J)": 19300000000000.0
+      "Train RMSE": 119.28,
+      "Test RMSE": 265.51,
+      "Train MAE": 91.67,
+      "Test MAE": 197.65,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 53,
+      "Runtime (ms)": 17.72,
+      "Init cond_2(J)": 488.3,
+      "Max cond_2(J)": 3669000.0,
+      "Max cond_2(J^T J)": 13460000000000.0
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "REGION XI",
+      "Experiment": "2c. Extreme Shift (Diagnostic)",
       "Scaling": "Standardized",
       "Solver": "GN-Normal",
       "Status": "diverged",
-      "Reason": "peak center out of bounds",
-      "Train RMSE": 139.2384,
-      "Test RMSE": 320.0015,
-      "Train MAE": 107.186,
-      "Test MAE": 223.1905,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
+      "Reason": "baseline/amplitude overflow",
+      "Train RMSE": 140.61,
+      "Test RMSE": 318.0,
+      "Train MAE": 108.98,
+      "Test MAE": 220.43,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 2,
-      "Runtime (ms)": 0.22,
-      "Max cond_2(J)": 97110000.0,
-      "Max cond_2(J^T J)": 9430000000000000.0
+      "Runtime (ms)": 0.19,
+      "Init cond_2(J)": 60110.0,
+      "Max cond_2(J)": 1452000000000000.0,
+      "Max cond_2(J^T J)": 2.108e+30
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "REGION XI",
+      "Experiment": "2c. Extreme Shift (Diagnostic)",
       "Scaling": "Standardized",
       "Solver": "GN-QR",
       "Status": "diverged",
-      "Reason": "peak center out of bounds",
-      "Train RMSE": 139.2384,
-      "Test RMSE": 320.0015,
-      "Train MAE": 107.186,
-      "Test MAE": 223.1905,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
+      "Reason": "baseline/amplitude overflow",
+      "Train RMSE": 140.61,
+      "Test RMSE": 318.0,
+      "Train MAE": 108.98,
+      "Test MAE": 220.43,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 2,
-      "Runtime (ms)": 0.27,
-      "Max cond_2(J)": 97110000.0,
-      "Max cond_2(J^T J)": 9430000000000000.0
+      "Runtime (ms)": 0.26,
+      "Init cond_2(J)": 60110.0,
+      "Max cond_2(J)": 1452000000000000.0,
+      "Max cond_2(J^T J)": 2.108e+30
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "REGION XI",
+      "Experiment": "2c. Extreme Shift (Diagnostic)",
       "Scaling": "Standardized",
       "Solver": "Levenberg-Exact",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 139.4909,
-      "Test RMSE": 321.3835,
-      "Train MAE": 107.0249,
-      "Test MAE": 224.8396,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
-      "Iterations": 3,
-      "Runtime (ms)": 0.51,
-      "Max cond_2(J)": 8.075e+176,
-      "Max cond_2(J^T J)": 3.2e+242
+      "Train RMSE": 140.54,
+      "Test RMSE": 320.78,
+      "Train MAE": 108.18,
+      "Test MAE": 224.06,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 4,
+      "Runtime (ms)": 0.65,
+      "Init cond_2(J)": 60110.0,
+      "Max cond_2(J)": 4.336e+55,
+      "Max cond_2(J^T J)": 1.028e+94
     },
     {
-      "Experiment": "2. Poor Init",
-      "Dataset": "REGION XI",
+      "Experiment": "2c. Extreme Shift (Diagnostic)",
       "Scaling": "Standardized",
       "Solver": "Levenberg-FD",
-      "Status": "converged",
-      "Reason": "",
-      "Train RMSE": 139.4909,
-      "Test RMSE": 321.3835,
-      "Train MAE": 107.0249,
-      "Test MAE": 224.8396,
-      "Linear Train RMSE": 131.7507,
-      "Linear Test RMSE": 302.283,
-      "Iterations": 3,
-      "Runtime (ms)": 0.77,
+      "Status": "diverged",
+      "Reason": "lambda exceeded max",
+      "Train RMSE": 140.54,
+      "Test RMSE": 320.78,
+      "Train MAE": 108.18,
+      "Test MAE": 224.06,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 4,
+      "Runtime (ms)": 2.63,
+      "Init cond_2(J)": 60110.0,
       "Max cond_2(J)": null,
       "Max cond_2(J^T J)": null
     },
     {
-      "Experiment": "4. Raw vs. Standardized",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "5. Raw vs. Standardized",
       "Scaling": "Raw",
       "Solver": "GN-Normal",
       "Status": "diverged",
-      "Reason": "baseline/amplitude overflow",
-      "Train RMSE": 1.1923,
-      "Test RMSE": 1.6544,
-      "Train MAE": 0.7025,
-      "Test MAE": 1.0649,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
+      "Reason": "runaway width",
+      "Train RMSE": 9608.34,
+      "Test RMSE": 13209.87,
+      "Train MAE": 4765.92,
+      "Test MAE": 8272.15,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
       "Iterations": 6,
-      "Runtime (ms)": 2.7,
-      "Max cond_2(J)": 4.753e+18,
-      "Max cond_2(J^T J)": 2.26e+37
+      "Runtime (ms)": 0.62,
+      "Init cond_2(J)": 358.7,
+      "Max cond_2(J)": 449700000000000.0,
+      "Max cond_2(J^T J)": 1.351e+21
     },
     {
-      "Experiment": "4. Raw vs. Standardized",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "5. Raw vs. Standardized",
       "Scaling": "Raw",
       "Solver": "GN-QR",
       "Status": "diverged",
-      "Reason": "rank-deficient Jacobian (QR)",
-      "Train RMSE": 1.1923,
-      "Test RMSE": 1.6544,
-      "Train MAE": 0.7025,
-      "Test MAE": 1.0649,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 5,
-      "Runtime (ms)": 5.32,
-      "Max cond_2(J)": 4.753e+18,
-      "Max cond_2(J^T J)": 2.26e+37
+      "Reason": "baseline/amplitude overflow",
+      "Train RMSE": 9608.34,
+      "Test RMSE": 13209.87,
+      "Train MAE": 4765.92,
+      "Test MAE": 8272.15,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 6,
+      "Runtime (ms)": 0.83,
+      "Init cond_2(J)": 358.7,
+      "Max cond_2(J)": 449400000000000.0,
+      "Max cond_2(J^T J)": 2.846e+21
     },
     {
-      "Experiment": "4. Raw vs. Standardized",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "5. Raw vs. Standardized",
       "Scaling": "Raw",
       "Solver": "Levenberg-Exact",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 0.9547,
-      "Test RMSE": 1.2875,
-      "Train MAE": 0.6112,
-      "Test MAE": 0.8006,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 18,
-      "Runtime (ms)": 32.14,
-      "Max cond_2(J)": 3196.0,
-      "Max cond_2(J^T J)": 10210000.0
+      "Train RMSE": 119.28,
+      "Test RMSE": 265.52,
+      "Train MAE": 91.67,
+      "Test MAE": 197.66,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 26,
+      "Runtime (ms)": 6.37,
+      "Init cond_2(J)": 358.7,
+      "Max cond_2(J)": 346100.0,
+      "Max cond_2(J^T J)": 119800000000.0
     },
     {
-      "Experiment": "4. Raw vs. Standardized",
-      "Dataset": "Pooled All Regions",
+      "Experiment": "5. Raw vs. Standardized",
       "Scaling": "Raw",
       "Solver": "Levenberg-FD",
       "Status": "converged",
       "Reason": "",
-      "Train RMSE": 0.9547,
-      "Test RMSE": 1.2875,
-      "Train MAE": 0.6112,
-      "Test MAE": 0.8006,
-      "Linear Train RMSE": 0.9597,
-      "Linear Test RMSE": 1.2902,
-      "Iterations": 18,
-      "Runtime (ms)": 38.52,
-      "Max cond_2(J)": 3196.0,
-      "Max cond_2(J^T J)": 10210000.0
+      "Train RMSE": 119.28,
+      "Test RMSE": 265.52,
+      "Train MAE": 91.67,
+      "Test MAE": 197.66,
+      "Linear Train RMSE": 128.44,
+      "Linear Test RMSE": 295.56,
+      "Iterations": 26,
+      "Runtime (ms)": 8.4,
+      "Init cond_2(J)": 358.7,
+      "Max cond_2(J)": 346100.0,
+      "Max cond_2(J^T J)": 119800000000.0
     }
   ],
   "scipy_sanity_check": [
     {
-      "Dataset": "Pooled All Regions",
-      "Levenberg-Exact Train RMSE": 0.9547,
-      "SciPy LM Train RMSE": 0.9547,
-      "RMSE Diff": 2e-05,
-      "SciPy Success": true
-    },
-    {
-      "Dataset": "REGION XI",
-      "Levenberg-Exact Train RMSE": 125.6258,
-      "SciPy LM Train RMSE": 125.6013,
-      "RMSE Diff": 0.02449,
+      "Dataset": "REGION XI (Davao Region)",
+      "Lag (weeks)": 6,
+      "Levenberg-Exact Train RMSE": 119.2984,
+      "SciPy LM Train RMSE": 119.275,
+      "RMSE Diff (cases/wk)": 0.02341,
       "SciPy Success": true
     }
   ],
   "multistart_summary": [
     {
-      "Dataset": "Pooled All Regions",
-      "Solver": "GN-Normal",
-      "Trials": 50,
-      "Converged": 1,
-      "Success Rate (%)": 2.0,
-      "Median Iters (converged)": 6.0,
-      "Median Train RMSE (converged)": 0.9548,
-      "Median Train RMSE (all trials)": 1.1461
-    },
-    {
-      "Dataset": "Pooled All Regions",
-      "Solver": "GN-QR",
-      "Trials": 50,
-      "Converged": 1,
-      "Success Rate (%)": 2.0,
-      "Median Iters (converged)": 6.0,
-      "Median Train RMSE (converged)": 0.9548,
-      "Median Train RMSE (all trials)": 1.1461
-    },
-    {
-      "Dataset": "Pooled All Regions",
-      "Solver": "Levenberg-Exact",
-      "Trials": 50,
-      "Converged": 48,
-      "Success Rate (%)": 96.0,
-      "Median Iters (converged)": 16.0,
-      "Median Train RMSE (converged)": 0.9547,
-      "Median Train RMSE (all trials)": 0.9547
-    },
-    {
-      "Dataset": "Pooled All Regions",
-      "Solver": "Levenberg-FD",
-      "Trials": 50,
-      "Converged": 47,
-      "Success Rate (%)": 94.0,
-      "Median Iters (converged)": 16.0,
-      "Median Train RMSE (converged)": 0.9547,
-      "Median Train RMSE (all trials)": 0.9547
-    },
-    {
-      "Dataset": "REGION XI",
       "Solver": "GN-Normal",
       "Trials": 50,
       "Converged": 0,
       "Success Rate (%)": 0.0,
       "Median Iters (converged)": null,
       "Median Train RMSE (converged)": null,
-      "Median Train RMSE (all trials)": 144.801
+      "Median Train RMSE (all trials)": 153.0
     },
     {
-      "Dataset": "REGION XI",
       "Solver": "GN-QR",
       "Trials": 50,
       "Converged": 0,
       "Success Rate (%)": 0.0,
       "Median Iters (converged)": null,
       "Median Train RMSE (converged)": null,
-      "Median Train RMSE (all trials)": 144.801
+      "Median Train RMSE (all trials)": 153.0
     },
     {
-      "Dataset": "REGION XI",
       "Solver": "Levenberg-Exact",
       "Trials": 50,
-      "Converged": 50,
-      "Success Rate (%)": 100.0,
-      "Median Iters (converged)": 36.0,
-      "Median Train RMSE (converged)": 125.6258,
-      "Median Train RMSE (all trials)": 125.6258
+      "Converged": 49,
+      "Success Rate (%)": 98.0,
+      "Median Iters (converged)": 40.0,
+      "Median Train RMSE (converged)": 119.29,
+      "Median Train RMSE (all trials)": 119.29
     },
     {
-      "Dataset": "REGION XI",
       "Solver": "Levenberg-FD",
       "Trials": 50,
-      "Converged": 50,
-      "Success Rate (%)": 100.0,
-      "Median Iters (converged)": 36.0,
-      "Median Train RMSE (converged)": 125.6258,
-      "Median Train RMSE (all trials)": 125.6258
+      "Converged": 49,
+      "Success Rate (%)": 98.0,
+      "Median Iters (converged)": 40.0,
+      "Median Train RMSE (converged)": 119.29,
+      "Median Train RMSE (all trials)": 119.29
     }
   ],
   "fd_stepsize_test": [
     {
       "h": 0.1,
-      "Forward Rel 2-Norm Error": 0.007624444585769458,
-      "Central Rel 2-Norm Error": 0.00034334751915608827
+      "Forward Rel 2-Norm Error": 0.1153976224300514,
+      "Central Rel 2-Norm Error": 0.05680565086291236
     },
     {
       "h": 0.01,
-      "Forward Rel 2-Norm Error": 0.00078520033231373,
-      "Central Rel 2-Norm Error": 3.434048502550471e-06
+      "Forward Rel 2-Norm Error": 0.014038499970948911,
+      "Central Rel 2-Norm Error": 0.0006136404836029182
     },
     {
       "h": 0.001,
-      "Forward Rel 2-Norm Error": 7.8753359456711e-05,
-      "Central Rel 2-Norm Error": 3.434037191681724e-08
+      "Forward Rel 2-Norm Error": 0.0014320140983926938,
+      "Central Rel 2-Norm Error": 6.140796781308457e-06
     },
     {
       "h": 0.0001,
-      "Forward Rel 2-Norm Error": 7.877674267482757e-06,
-      "Central Rel 2-Norm Error": 3.4456896376499786e-10
+      "Forward Rel 2-Norm Error": 0.00014348449582635283,
+      "Central Rel 2-Norm Error": 6.140844318284071e-08
     },
     {
       "h": 1e-05,
-      "Forward Rel 2-Norm Error": 7.877840367466591e-07,
-      "Central Rel 2-Norm Error": 2.7529078901672794e-11
+      "Forward Rel 2-Norm Error": 1.4351281398499566e-05,
+      "Central Rel 2-Norm Error": 6.13762844621795e-10
     },
     {
       "h": 1e-06,
-      "Forward Rel 2-Norm Error": 7.891274822757406e-08,
-      "Central Rel 2-Norm Error": 2.549627809035083e-10
+      "Forward Rel 2-Norm Error": 1.4351498186840942e-06,
+      "Central Rel 2-Norm Error": 5.556988587207471e-11
     },
     {
       "h": 1e-07,
-      "Forward Rel 2-Norm Error": 1.0014169819276896e-08,
-      "Central Rel 2-Norm Error": 2.5315587715773098e-09
+      "Forward Rel 2-Norm Error": 1.4349397022608948e-07,
+      "Central Rel 2-Norm Error": 5.723352410324248e-10
     },
     {
       "h": 1e-08,
-      "Forward Rel 2-Norm Error": 3.0894353217129255e-08,
-      "Central Rel 2-Norm Error": 2.545988252171849e-08
+      "Forward Rel 2-Norm Error": 1.478850727195873e-08,
+      "Central Rel 2-Norm Error": 5.653358380782299e-09
     },
     {
       "h": 1e-09,
-      "Forward Rel 2-Norm Error": 2.627373783886992e-07,
-      "Central Rel 2-Norm Error": 1.1393477208449485e-07
+      "Forward Rel 2-Norm Error": 9.711645235496441e-08,
+      "Central Rel 2-Norm Error": 3.972754688836974e-08
     },
     {
       "h": 1e-10,
-      "Forward Rel 2-Norm Error": 2.821057820820819e-06,
-      "Central Rel 2-Norm Error": 1.045807291735385e-06
+      "Forward Rel 2-Norm Error": 9.308105325400783e-07,
+      "Central Rel 2-Norm Error": 3.8090012680927863e-07
     },
     {
       "h": 1e-11,
-      "Forward Rel 2-Norm Error": 3.4789126598844704e-05,
-      "Central Rel 2-Norm Error": 2.802149006332223e-05
+      "Forward Rel 2-Norm Error": 7.538604595686737e-06,
+      "Central Rel 2-Norm Error": 4.939865025706822e-06
     },
     {
       "h": 1e-12,
-      "Forward Rel 2-Norm Error": 0.00028274752054177784,
-      "Central Rel 2-Norm Error": 0.00011983684404406394
+      "Forward Rel 2-Norm Error": 9.315414323491485e-05,
+      "Central Rel 2-Norm Error": 4.4541644500645025e-05
     },
     {
       "h": 1e-13,
-      "Forward Rel 2-Norm Error": 0.0034733890337183466,
-      "Central Rel 2-Norm Error": 0.002658001755739248
+      "Forward Rel 2-Norm Error": 0.0008864375838323287,
+      "Central Rel 2-Norm Error": 0.0005915871289761127
     },
     {
       "h": 1e-14,
-      "Forward Rel 2-Norm Error": 0.034544001550244466,
-      "Central Rel 2-Norm Error": 0.025067175328586874
+      "Forward Rel 2-Norm Error": 0.009432651677940317,
+      "Central Rel 2-Norm Error": 0.005044550523687985
     },
     {
       "h": 1e-15,
-      "Forward Rel 2-Norm Error": 0.32358723155595487,
-      "Central Rel 2-Norm Error": 0.25192052561420414
+      "Forward Rel 2-Norm Error": 0.09738806051693864,
+      "Central Rel 2-Norm Error": 0.06074562057007345
     }
   ],
   "svd_conditioning_summary": [
     {
-      "Case": "Pooled All Regions (Standardized)",
+      "Case": "Region XI (Standardized)",
       "Params (p)": 8,
-      "sigma_max": 92.0891,
-      "sigma_min": 0.03585,
-      "cond_2(J)": 2569.0,
-      "cond_2(J^T J)": 6598000.0
+      "sigma_max (s1)": 18.6586,
+      "sigma_min (s8)": 0.0007562,
+      "cond_2(J)": 24670.0,
+      "cond_2(J^T J)": 608800000.0
     },
     {
-      "Case": "Pooled All Regions (Raw Unscaled)",
+      "Case": "Region XI (Raw Unscaled)",
       "Params (p)": 8,
-      "sigma_max": 82.9839,
-      "sigma_min": 0.03087,
-      "cond_2(J)": 2688.0,
-      "cond_2(J^T J)": 7227000.0
+      "sigma_max (s1)": 21.1467,
+      "sigma_min (s8)": 6.11e-05,
+      "cond_2(J)": 346100.0,
+      "cond_2(J^T J)": 119800000000.0
+    }
+  ],
+  "svd_identifiability_loadings": [
+    {
+      "Parameter": "c",
+      "v_7 (sigma_7 = 4.70e-02)": 0.0004,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": -0.0,
+      "|v_8| Weight": 0.0
     },
     {
-      "Case": "REGION XI (Standardized)",
-      "Params (p)": 8,
-      "sigma_max": 18.5761,
-      "sigma_min": 8.721e-05,
-      "cond_2(J)": 213000.0,
-      "cond_2(J^T J)": 45370000000.0
+      "Parameter": "A",
+      "v_7 (sigma_7 = 4.70e-02)": 0.6245,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": -0.76,
+      "|v_8| Weight": 0.76
+    },
+    {
+      "Parameter": "T_opt",
+      "v_7 (sigma_7 = 4.70e-02)": 0.6599,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": 0.6344,
+      "|v_8| Weight": 0.6344
+    },
+    {
+      "Parameter": "sigma_T",
+      "v_7 (sigma_7 = 4.70e-02)": -0.3941,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": -0.141,
+      "|v_8| Weight": 0.141
+    },
+    {
+      "Parameter": "H_opt",
+      "v_7 (sigma_7 = 4.70e-02)": 0.0018,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": -0.0,
+      "|v_8| Weight": 0.0
+    },
+    {
+      "Parameter": "sigma_H",
+      "v_7 (sigma_7 = 4.70e-02)": -0.0019,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": 0.0,
+      "|v_8| Weight": 0.0
+    },
+    {
+      "Parameter": "R_opt",
+      "v_7 (sigma_7 = 4.70e-02)": -0.1245,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": -0.0023,
+      "|v_8| Weight": 0.0023
+    },
+    {
+      "Parameter": "sigma_R",
+      "v_7 (sigma_7 = 4.70e-02)": 0.0615,
+      "v_8 (sigma_8 = 7.56e-04, weakest)": 0.0027,
+      "|v_8| Weight": 0.0027
     }
   ],
   "sweet_spot_parameters": [
     {
-      "Dataset": "Pooled All Regions",
-      "Target Unit": "relative index",
-      "c (baseline)": 0.1983,
-      "A (peak height)": 8.4441,
-      "T_opt (\u00b0C)": 21.52,
-      "sigma_T (\u00b0C)": 5.26,
-      "H_opt (g/kg)": 29.34,
-      "sigma_H (g/kg)": 6.12,
-      "R_opt (mm/wk)": 120.46,
-      "sigma_R (mm/wk)": 121.57
-    },
-    {
-      "Dataset": "REGION XI",
-      "Target Unit": "weekly cases",
-      "c (baseline)": 165.5563,
-      "A (peak height)": 19992.5705,
-      "T_opt (\u00b0C)": 14.59,
-      "sigma_T (\u00b0C)": 3.5,
-      "H_opt (g/kg)": 17.9,
-      "sigma_H (g/kg)": 0.17,
-      "R_opt (mm/wk)": 42.28,
-      "sigma_R (mm/wk)": 61.35
+      "Region": "REGION XI (Davao Region)",
+      "Lag (weeks)": 6,
+      "c (baseline cases/wk)": 158.67,
+      "A (unconstrained peak)": 3604.2,
+      "T_opt (\u00b0C, unconstrained)": 16.98,
+      "sigma_T (\u00b0C)": 3.62,
+      "H_opt (g/kg)": 17.94,
+      "sigma_H (g/kg)": 0.19,
+      "R_opt (mm/wk)": 30.25,
+      "sigma_R (mm/wk)": 75.85
     }
   ],
+  "risk_band_metrics": {
+    "T_p10": 24.4534604,
+    "T_med": 25.046765,
+    "T_p90": 25.567657099999998,
+    "H_p10": 17.715081700000002,
+    "H_med": 17.879966500000002,
+    "H_p90": 18.0444272,
+    "R_p10": 32.418,
+    "R_med": 61.875,
+    "R_p90": 85.19999999999999,
+    "cutoff_mod": 159.26587089486407,
+    "cutoff_high": 262.85942759508004,
+    "peak_T": 24.666977,
+    "peak_H": 18.002381,
+    "peak_R": 30.91,
+    "peak_pred": 518.244130292666,
+    "peak_yr": 2023,
+    "peak_wn": 52,
+    "peak_actual": 475
+  },
   "risk_thresholds": [
     {
-      "Dataset": "REGION XI",
-      "Peak Week Weather (T / H / R)": "24.13 \u00b0C / 17.77 g/kg / 68.1 mm",
-      "High-Risk T_lag Band (\u00b0C)": "24.44 \u2013 25.49 (med 24.92)",
-      "High-Risk H_lag Band (g/kg)": "17.72 \u2013 18.02 (med 17.88)",
-      "High-Risk R_lag Band (mm/wk)": "32.7 \u2013 81.9 (med 62.5)",
-      "Lead Time": "3 weeks"
+      "Weather Driver": "Temperature (6-wk lag)",
+      "Unit": "\u00b0C",
+      "Observed Region XI Range": "22.75 \u2013 26.85",
+      "High-Risk Window (10th\u201390th pct)": "24.45 \u2013 25.57",
+      "High-Risk Median": 25.05,
+      "Peak-Risk Week Value": 24.67,
+      "Operational Interpretation": "Moderate-warm equatorial band; avoids cooler (<24 \u00b0C) & hot dry spells (>26 \u00b0C)"
     },
     {
-      "Dataset": "Pooled All Regions",
-      "Peak Week Weather (T / H / R)": "25.40 \u00b0C / 19.01 g/kg / 109.7 mm",
-      "High-Risk T_lag Band (\u00b0C)": "24.88 \u2013 26.55 (med 25.70)",
-      "High-Risk H_lag Band (g/kg)": "18.03 \u2013 19.09 (med 18.54)",
-      "High-Risk R_lag Band (mm/wk)": "67.3 \u2013 140.1 (med 93.4)",
-      "Lead Time": "3 weeks"
+      "Weather Driver": "Specific Humidity (6-wk lag)",
+      "Unit": "g/kg",
+      "Observed Region XI Range": "14.09 \u2013 18.46",
+      "High-Risk Window (10th\u201390th pct)": "17.72 \u2013 18.04",
+      "High-Risk Median": 17.88,
+      "Peak-Risk Week Value": 18.0,
+      "Operational Interpretation": "Primary nonlinear cliff: cases more than double once humidity crosses >= 17.7 g/kg"
+    },
+    {
+      "Weather Driver": "Weekly Rainfall (6-wk lag)",
+      "Unit": "mm/week",
+      "Observed Region XI Range": "2.3 \u2013 176.2",
+      "High-Risk Window (10th\u201390th pct)": "32.4 \u2013 85.2",
+      "High-Risk Median": 61.9,
+      "Peak-Risk Week Value": 30.9,
+      "Operational Interpretation": "Moderate sustained rain creates standing water without heavy downpour (>100 mm) flushing"
     }
   ],
-  "region_xi_monthly_risk": [
+  "alert_tier_validation": [
+    {
+      "Split": "Train (2016\u20132023)",
+      "Alert Tier": "Routine / Low",
+      "Weeks (n)": 150,
+      "Mean Actual Cases/wk": 150.5,
+      "Median Cases/wk": 146.0,
+      "90th Pct Cases/wk": 267.0,
+      "Peak Cases/wk": 383,
+      "Weeks >= 300 Cases (%)": 2.7,
+      "High-Risk vs Non-High-Risk Ratio": null
+    },
+    {
+      "Split": "Train (2016\u20132023)",
+      "Alert Tier": "Moderate Watch",
+      "Weeks (n)": 105,
+      "Mean Actual Cases/wk": 199.0,
+      "Median Cases/wk": 175.0,
+      "90th Pct Cases/wk": 431.0,
+      "Peak Cases/wk": 624,
+      "Weeks >= 300 Cases (%)": 18.1,
+      "High-Risk vs Non-High-Risk Ratio": null
+    },
+    {
+      "Split": "Train (2016\u20132023)",
+      "Alert Tier": "High-Risk Alert",
+      "Weeks (n)": 45,
+      "Mean Actual Cases/wk": 364.8,
+      "Median Cases/wk": 396.0,
+      "90th Pct Cases/wk": 582.4,
+      "Peak Cases/wk": 629,
+      "Weeks >= 300 Cases (%)": 66.7,
+      "High-Risk vs Non-High-Risk Ratio": 2.14
+    },
+    {
+      "Split": "Unseen Test (2024\u20132025)",
+      "Alert Tier": "Routine / Low",
+      "Weeks (n)": 34,
+      "Mean Actual Cases/wk": 327.8,
+      "Median Cases/wk": 338.5,
+      "90th Pct Cases/wk": 411.1,
+      "Peak Cases/wk": 481,
+      "Weeks >= 300 Cases (%)": 64.7,
+      "High-Risk vs Non-High-Risk Ratio": null
+    },
+    {
+      "Split": "Unseen Test (2024\u20132025)",
+      "Alert Tier": "Moderate Watch",
+      "Weeks (n)": 37,
+      "Mean Actual Cases/wk": 313.7,
+      "Median Cases/wk": 259.0,
+      "90th Pct Cases/wk": 519.2,
+      "Peak Cases/wk": 733,
+      "Weeks >= 300 Cases (%)": 40.5,
+      "High-Risk vs Non-High-Risk Ratio": null
+    },
+    {
+      "Split": "Unseen Test (2024\u20132025)",
+      "Alert Tier": "High-Risk Alert",
+      "Weeks (n)": 33,
+      "Mean Actual Cases/wk": 597.9,
+      "Median Cases/wk": 487.0,
+      "90th Pct Cases/wk": 1063.6,
+      "Peak Cases/wk": 1301,
+      "Weeks >= 300 Cases (%)": 75.8,
+      "High-Risk vs Non-High-Risk Ratio": 1.87
+    },
+    {
+      "Split": "All Clean Years (2016\u20132025)",
+      "Alert Tier": "Routine / Low",
+      "Weeks (n)": 184,
+      "Mean Actual Cases/wk": 183.2,
+      "Median Cases/wk": 165.0,
+      "90th Pct Cases/wk": 340.3,
+      "Peak Cases/wk": 481,
+      "Weeks >= 300 Cases (%)": 14.1,
+      "High-Risk vs Non-High-Risk Ratio": null
+    },
+    {
+      "Split": "All Clean Years (2016\u20132025)",
+      "Alert Tier": "Moderate Watch",
+      "Weeks (n)": 142,
+      "Mean Actual Cases/wk": 228.9,
+      "Median Cases/wk": 215.0,
+      "90th Pct Cases/wk": 461.0,
+      "Peak Cases/wk": 733,
+      "Weeks >= 300 Cases (%)": 23.9,
+      "High-Risk vs Non-High-Risk Ratio": null
+    },
+    {
+      "Split": "All Clean Years (2016\u20132025)",
+      "Alert Tier": "High-Risk Alert",
+      "Weeks (n)": 78,
+      "Mean Actual Cases/wk": 463.4,
+      "Median Cases/wk": 443.0,
+      "90th Pct Cases/wk": 836.7,
+      "Peak Cases/wk": 1301,
+      "Weeks >= 300 Cases (%)": 70.5,
+      "High-Risk vs Non-High-Risk Ratio": 2.28
+    }
+  ],
+  "monthly_calendar": [
     {
       "Month": "Jan",
-      "High-Risk Weeks (%)": 8.8,
-      "Mean NLLS Pred (weekly cases)": 189.99,
-      "Mean Actual Cases/wk": 250.8,
-      "Mean T_lag (\u00b0C)": 24.08,
-      "Mean H_lag (g/kg)": 17.02,
-      "Mean R_lag (mm/wk)": 65.6
+      "Weather Trigger Weeks (%)": 0.0,
+      "Case-Month Alerts (from 6w prior, %)": 16.7,
+      "Mean NLLS Pred (cases/wk)": 203.5,
+      "Mean Actual Cases/wk": 263.2,
+      "Peak Actual Cases/wk": 536,
+      "Mean Weather Temp (\u00b0C)": 23.85,
+      "Mean Weather Humidity (g/kg)": 16.63,
+      "Mean Weather Rainfall (mm/wk)": 63.7
     },
     {
       "Month": "Feb",
-      "High-Risk Weeks (%)": 0.0,
-      "Mean NLLS Pred (weekly cases)": 165.57,
-      "Mean Actual Cases/wk": 208.3,
-      "Mean T_lag (\u00b0C)": 23.8,
-      "Mean H_lag (g/kg)": 16.43,
-      "Mean R_lag (mm/wk)": 61.2
+      "Weather Trigger Weeks (%)": 0.0,
+      "Case-Month Alerts (from 6w prior, %)": 6.7,
+      "Mean NLLS Pred (cases/wk)": 176.6,
+      "Mean Actual Cases/wk": 212.6,
+      "Peak Actual Cases/wk": 445,
+      "Mean Weather Temp (\u00b0C)": 23.87,
+      "Mean Weather Humidity (g/kg)": 16.27,
+      "Mean Weather Rainfall (mm/wk)": 57.7
     },
     {
       "Month": "Mar",
-      "High-Risk Weeks (%)": 0.0,
-      "Mean NLLS Pred (weekly cases)": 167.73,
+      "Weather Trigger Weeks (%)": 0.0,
+      "Case-Month Alerts (from 6w prior, %)": 0.0,
+      "Mean NLLS Pred (cases/wk)": 158.7,
       "Mean Actual Cases/wk": 183.4,
-      "Mean T_lag (\u00b0C)": 24.01,
-      "Mean H_lag (g/kg)": 16.35,
-      "Mean R_lag (mm/wk)": 56.8
+      "Peak Actual Cases/wk": 409,
+      "Mean Weather Temp (\u00b0C)": 24.43,
+      "Mean Weather Humidity (g/kg)": 16.45,
+      "Mean Weather Rainfall (mm/wk)": 44.5
     },
     {
       "Month": "Apr",
-      "High-Risk Weeks (%)": 0.0,
-      "Mean NLLS Pred (weekly cases)": 169.57,
+      "Weather Trigger Weeks (%)": 12.5,
+      "Case-Month Alerts (from 6w prior, %)": 0.0,
+      "Mean NLLS Pred (cases/wk)": 160.7,
       "Mean Actual Cases/wk": 165.9,
-      "Mean T_lag (\u00b0C)": 24.69,
-      "Mean H_lag (g/kg)": 16.69,
-      "Mean R_lag (mm/wk)": 44.0
+      "Peak Actual Cases/wk": 380,
+      "Mean Weather Temp (\u00b0C)": 25.14,
+      "Mean Weather Humidity (g/kg)": 17.25,
+      "Mean Weather Rainfall (mm/wk)": 47.6
     },
     {
       "Month": "May",
-      "High-Risk Weeks (%)": 18.8,
-      "Mean NLLS Pred (weekly cases)": 215.68,
+      "Weather Trigger Weeks (%)": 50.0,
+      "Case-Month Alerts (from 6w prior, %)": 0.0,
+      "Mean NLLS Pred (cases/wk)": 165.4,
       "Mean Actual Cases/wk": 192.0,
-      "Mean T_lag (\u00b0C)": 25.25,
-      "Mean H_lag (g/kg)": 17.51,
-      "Mean R_lag (mm/wk)": 48.6
+      "Peak Actual Cases/wk": 461,
+      "Mean Weather Temp (\u00b0C)": 25.29,
+      "Mean Weather Humidity (g/kg)": 17.9,
+      "Mean Weather Rainfall (mm/wk)": 58.5
     },
     {
       "Month": "Jun",
-      "High-Risk Weeks (%)": 31.2,
-      "Mean NLLS Pred (weekly cases)": 245.47,
+      "Weather Trigger Weeks (%)": 40.6,
+      "Case-Month Alerts (from 6w prior, %)": 40.6,
+      "Mean NLLS Pred (cases/wk)": 261.8,
       "Mean Actual Cases/wk": 265.2,
-      "Mean T_lag (\u00b0C)": 25.27,
-      "Mean H_lag (g/kg)": 17.89,
-      "Mean R_lag (mm/wk)": 60.2
+      "Peak Actual Cases/wk": 580,
+      "Mean Weather Temp (\u00b0C)": 24.88,
+      "Mean Weather Humidity (g/kg)": 17.65,
+      "Mean Weather Rainfall (mm/wk)": 62.4
     },
     {
       "Month": "Jul",
-      "High-Risk Weeks (%)": 27.5,
-      "Mean NLLS Pred (weekly cases)": 249.47,
+      "Weather Trigger Weeks (%)": 20.0,
+      "Case-Month Alerts (from 6w prior, %)": 47.5,
+      "Mean NLLS Pred (cases/wk)": 265.8,
       "Mean Actual Cases/wk": 367.2,
-      "Mean T_lag (\u00b0C)": 24.75,
-      "Mean H_lag (g/kg)": 17.55,
-      "Mean R_lag (mm/wk)": 66.7
+      "Peak Actual Cases/wk": 1022,
+      "Mean Weather Temp (\u00b0C)": 25.02,
+      "Mean Weather Humidity (g/kg)": 17.44,
+      "Mean Weather Rainfall (mm/wk)": 57.4
     },
     {
       "Month": "Aug",
-      "High-Risk Weeks (%)": 12.5,
-      "Mean NLLS Pred (weekly cases)": 209.59,
+      "Weather Trigger Weeks (%)": 21.9,
+      "Case-Month Alerts (from 6w prior, %)": 18.8,
+      "Mean NLLS Pred (cases/wk)": 231.4,
       "Mean Actual Cases/wk": 402.4,
-      "Mean T_lag (\u00b0C)": 25.18,
-      "Mean H_lag (g/kg)": 17.38,
-      "Mean R_lag (mm/wk)": 47.2
+      "Peak Actual Cases/wk": 1301,
+      "Mean Weather Temp (\u00b0C)": 25.13,
+      "Mean Weather Humidity (g/kg)": 17.36,
+      "Mean Weather Rainfall (mm/wk)": 51.3
     },
     {
       "Month": "Sep",
-      "High-Risk Weeks (%)": 18.8,
-      "Mean NLLS Pred (weekly cases)": 210.79,
+      "Weather Trigger Weeks (%)": 28.1,
+      "Case-Month Alerts (from 6w prior, %)": 21.9,
+      "Mean NLLS Pred (cases/wk)": 218.0,
       "Mean Actual Cases/wk": 311.1,
-      "Mean T_lag (\u00b0C)": 25.12,
-      "Mean H_lag (g/kg)": 17.37,
-      "Mean R_lag (mm/wk)": 50.3
+      "Peak Actual Cases/wk": 980,
+      "Mean Weather Temp (\u00b0C)": 25.1,
+      "Mean Weather Humidity (g/kg)": 17.33,
+      "Mean Weather Rainfall (mm/wk)": 49.7
     },
     {
       "Month": "Oct",
-      "High-Risk Weeks (%)": 32.5,
-      "Mean NLLS Pred (weekly cases)": 227.12,
+      "Weather Trigger Weeks (%)": 27.5,
+      "Case-Month Alerts (from 6w prior, %)": 25.0,
+      "Mean NLLS Pred (cases/wk)": 216.7,
       "Mean Actual Cases/wk": 247.8,
-      "Mean T_lag (\u00b0C)": 25.08,
-      "Mean H_lag (g/kg)": 17.42,
-      "Mean R_lag (mm/wk)": 55.7
+      "Peak Actual Cases/wk": 738,
+      "Mean Weather Temp (\u00b0C)": 24.94,
+      "Mean Weather Humidity (g/kg)": 17.49,
+      "Mean Weather Rainfall (mm/wk)": 58.2
     },
     {
       "Month": "Nov",
-      "High-Risk Weeks (%)": 12.5,
-      "Mean NLLS Pred (weekly cases)": 205.16,
+      "Weather Trigger Weeks (%)": 14.3,
+      "Case-Month Alerts (from 6w prior, %)": 37.5,
+      "Mean NLLS Pred (cases/wk)": 241.3,
       "Mean Actual Cases/wk": 227.6,
-      "Mean T_lag (\u00b0C)": 24.84,
-      "Mean H_lag (g/kg)": 17.43,
-      "Mean R_lag (mm/wk)": 54.7
+      "Peak Actual Cases/wk": 496,
+      "Mean Weather Temp (\u00b0C)": 24.6,
+      "Mean Weather Humidity (g/kg)": 17.34,
+      "Mean Weather Rainfall (mm/wk)": 52.2
     },
     {
       "Month": "Dec",
-      "High-Risk Weeks (%)": 15.6,
-      "Mean NLLS Pred (weekly cases)": 212.18,
+      "Weather Trigger Weeks (%)": 20.8,
+      "Case-Month Alerts (from 6w prior, %)": 12.5,
+      "Mean NLLS Pred (cases/wk)": 204.1,
       "Mean Actual Cases/wk": 194.9,
-      "Mean T_lag (\u00b0C)": 24.61,
-      "Mean H_lag (g/kg)": 17.34,
-      "Mean R_lag (mm/wk)": 51.5
+      "Peak Actual Cases/wk": 475,
+      "Mean Weather Temp (\u00b0C)": 24.31,
+      "Mean Weather Humidity (g/kg)": 17.29,
+      "Mean Weather Rainfall (mm/wk)": 62.2
     }
-  ]
+  ],
+  "annual_summary": [
+    {
+      "Year": 2016,
+      "Split": "Train",
+      "Clean Weeks": 46,
+      "Total Dengue Cases": 11078,
+      "Mean Cases/wk": 240.8,
+      "Peak Cases/wk": 607,
+      "High-Risk Weather Weeks": 8,
+      "Weeks Humidity >= 17.7 g/kg (%)": 19.6,
+      "Mean Cases (High-Risk Wks)": 387.4,
+      "Mean Cases (Other Wks)": 210.0
+    },
+    {
+      "Year": 2017,
+      "Split": "Train",
+      "Clean Weeks": 52,
+      "Total Dengue Cases": 3552,
+      "Mean Cases/wk": 68.3,
+      "Peak Cases/wk": 170,
+      "High-Risk Weather Weeks": 5,
+      "Weeks Humidity >= 17.7 g/kg (%)": 11.5,
+      "Mean Cases (High-Risk Wks)": 62.2,
+      "Mean Cases (Other Wks)": 69.0
+    },
+    {
+      "Year": 2018,
+      "Split": "Train",
+      "Clean Weeks": 52,
+      "Total Dengue Cases": 6447,
+      "Mean Cases/wk": 124.0,
+      "Peak Cases/wk": 245,
+      "High-Risk Weather Weeks": 1,
+      "Weeks Humidity >= 17.7 g/kg (%)": 1.9,
+      "Mean Cases (High-Risk Wks)": 132.0,
+      "Mean Cases (Other Wks)": 123.8
+    },
+    {
+      "Year": 2019,
+      "Split": "Train",
+      "Clean Weeks": 52,
+      "Total Dengue Cases": 8369,
+      "Mean Cases/wk": 160.9,
+      "Peak Cases/wk": 381,
+      "High-Risk Weather Weeks": 6,
+      "Weeks Humidity >= 17.7 g/kg (%)": 13.5,
+      "Mean Cases (High-Risk Wks)": 278.3,
+      "Mean Cases (Other Wks)": 145.6
+    },
+    {
+      "Year": 2022,
+      "Split": "Train",
+      "Clean Weeks": 46,
+      "Total Dengue Cases": 9628,
+      "Mean Cases/wk": 209.3,
+      "Peak Cases/wk": 335,
+      "High-Risk Weather Weeks": 4,
+      "Weeks Humidity >= 17.7 g/kg (%)": 8.7,
+      "Mean Cases (High-Risk Wks)": 275.8,
+      "Mean Cases (Other Wks)": 203.0
+    },
+    {
+      "Year": 2023,
+      "Split": "Train",
+      "Clean Weeks": 52,
+      "Total Dengue Cases": 20810,
+      "Mean Cases/wk": 400.2,
+      "Peak Cases/wk": 629,
+      "High-Risk Weather Weeks": 21,
+      "Weeks Humidity >= 17.7 g/kg (%)": 38.5,
+      "Mean Cases (High-Risk Wks)": 481.0,
+      "Mean Cases (Other Wks)": 345.5
+    },
+    {
+      "Year": 2024,
+      "Split": "Test (Unseen)",
+      "Clean Weeks": 52,
+      "Total Dengue Cases": 28429,
+      "Mean Cases/wk": 546.7,
+      "Peak Cases/wk": 1301,
+      "High-Risk Weather Weeks": 21,
+      "Weeks Humidity >= 17.7 g/kg (%)": 42.3,
+      "Mean Cases (High-Risk Wks)": 754.6,
+      "Mean Cases (Other Wks)": 405.9
+    },
+    {
+      "Year": 2025,
+      "Split": "Test (Unseen)",
+      "Clean Weeks": 52,
+      "Total Dengue Cases": 14053,
+      "Mean Cases/wk": 270.2,
+      "Peak Cases/wk": 454,
+      "High-Risk Weather Weeks": 12,
+      "Weeks Humidity >= 17.7 g/kg (%)": 21.2,
+      "Mean Cases (High-Risk Wks)": 323.8,
+      "Mean Cases (Other Wks)": 254.2
+    }
+  ],
+  "annual_correlations": {
+    "pearson_hi_weeks_vs_total_cases": 0.929,
+    "spearman_hi_weeks_vs_total_cases": 0.874,
+    "pearson_hi_weeks_vs_peak_cases": 0.809
+  }
 }

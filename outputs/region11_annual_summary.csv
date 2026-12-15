@@ -1,0 +1,9 @@
+Year,Split,Clean Weeks,Total Dengue Cases,Mean Cases/wk,Peak Cases/wk,High-Risk Weather Weeks,Weeks Humidity >= 17.7 g/kg (%),Mean Cases (High-Risk Wks),Mean Cases (Other Wks)
+2016,Train,46,11078,240.8,607,8,19.6,387.4,210.0
+2017,Train,52,3552,68.3,170,5,11.5,62.2,69.0
+2018,Train,52,6447,124.0,245,1,1.9,132.0,123.8
+2019,Train,52,8369,160.9,381,6,13.5,278.3,145.6
+2022,Train,46,9628,209.3,335,4,8.7,275.8,203.0
+2023,Train,52,20810,400.2,629,21,38.5,481.0,345.5
+2024,Test (Unseen),52,28429,546.7,1301,21,42.3,754.6,405.9
+2025,Test (Unseen),52,14053,270.2,454,12,21.2,323.8,254.2
